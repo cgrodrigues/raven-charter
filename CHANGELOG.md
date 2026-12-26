@@ -8,6 +8,9 @@ the same input is a breaking change.
 
 ### Added
 
+- `mandate-pap conform`: whether a mandate is a faithful instance of a template.
+- Reference model of the host's gate, and the proof of the guarantee
+  (`policies_enforced`, from `conform_sound` and `generator_sound`).
 - Proofs that a generated template is never more permissive than the policies
   (`generator_sound`), refuses nothing that they allow (`generator_complete`), and keeps
   its conditions when others are added (`add_preserves`).

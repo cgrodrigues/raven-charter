@@ -1,6 +1,6 @@
 name = "mandate-pap"
 version = "0.1.0"
-defaultTargets = ["MandatePap", "Examples", "mandate-pap"]
+defaultTargets = ["MandatePap", "Examples", "mandate-pap", "gate-model"]
 
 [[lean_lib]]
 name = "MandatePap"
@@ -12,3 +12,8 @@ globs = ["Examples.+"]
 [[lean_exe]]
 name = "mandate-pap"
 root = "Main"
+
+# For the tests only: runs the reference gate that the theorems talk about.
+[[lean_exe]]
+name = "gate-model"
+root = "GateModel"

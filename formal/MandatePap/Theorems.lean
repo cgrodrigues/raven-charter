@@ -1,19 +1,19 @@
 -- SPDX-License-Identifier: Apache-2.0
+import MandatePap.Closed
 import MandatePap.Rename
 
 /-!
-The theorems about generation.
+The theorems. `policies_enforced` is the guarantee, and the others lead to it.
 
 `generator_sound` is the statement that the guarantee needs: if the conditions
 of a generated template hold for a call, so does every applicable policy.
 `generator_complete` is the converse. It shows that soundness does not hold for
-the wrong reason, such as conditions that refuse every call.
+the wrong reason, such as conditions that refuse every call. `conform_sound`
+carries the conditions from the template to a mandate and the gate model.
 -/
 
 namespace MandatePap
 
-/-- The arguments a call supplies. -/
-abbrev Call := Env
 
 def isTrue (o : Outcome) : Prop := o = .bool true
 
@@ -196,5 +196,104 @@ def Template.holdsWithExtra (t : Template) (extra : List Expr) (s : State) (c : 
 theorem add_preserves (t : Template) (extra : List Expr) (s : State) (c : Call)
     (h : t.holdsWithExtra extra s c) : t.conditionsHold s c :=
   h.1
+
+/-! ### Mandates -/
+
+theorem require_nil {ok : Bool} {code message path : String} :
+    require ok code message path = [] ↔ ok = true := by
+  cases ok <;> simp [require]
+
+theorem mem_of_lookup {l : List (String × Int)} {x : String} {n : Int}
+    (h : l.lookup x = some n) : (x, n) ∈ l := by
+  induction l with
+  | nil => simp at h
+  | cons a l ih =>
+    obtain ⟨y, k⟩ := a
+    by_cases hxy : x = y
+    · subst hxy
+      simp at h
+      simp [h]
+    · have : (x == y) = false := by simp [hxy]
+      simp only [List.lookup, this] at h
+      exact List.mem_cons_of_mem _ (ih h)
+
+/-- What the gate model checked before it approved a call. -/
+theorem gate_approved {m : Mandate} {u : Usage} {s : State} {c : Call}
+    (h : gate m u s c = .approve) :
+    0 ≤ u.age ∧ u.age < m.validitySeconds ∧ u.used < m.maxUses ∧
+    (∀ x ∈ m.maxItems, withinItems c x = true) ∧ (∀ x ∈ m.ceilings, withinCeiling c x = true) ∧
+    ∃ env, bindAll s c m.extraBindings = some env ∧
+      (∀ k ∈ m.conditions, k.passes s c env = true) ∧
+      ∀ e ∈ m.extraConditions, evalsToTrue s env e = true := by
+  unfold gate at h
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  rename_i h₁ h₂ h₃ h₄ _ env henv h₅ h₆
+  simp only [Bool.not_eq_true, Bool.not_eq_false', Bool.and_eq_true, decide_eq_true_eq,
+    List.all_eq_true] at h₁ h₂ h₃ h₄ h₅ h₆
+  exact ⟨h₁.1, h₁.2, h₂, h₃, h₄, env, henv, h₅, h₆⟩
+
+/-- If a mandate conforms to a template and the gate approves a call under it,
+the conditions of the template hold for the call. -/
+theorem conform_sound {m : Mandate} {t : Template} (h : conform m t = []) {u : Usage}
+    {s : State} {c : Call} (hg : gate m u s c = .approve) : t.conditionsHold s c := by
+  obtain ⟨_, _, _, _, _, env, henv, hconds, _⟩ := gate_approved hg
+  simp only [conform, List.append_eq_nil_iff] at h
+  obtain ⟨⟨⟨⟨⟨_, htemplate⟩, hsame⟩, hnames⟩, _⟩, _⟩ := h
+  intro k hk
+  have hclosed : k.expr.closed t.reservedNames = true :=
+    require_nil.mp (List.flatMap_eq_nil_iff.mp htemplate k hk)
+  have hmem : k ∈ m.conditions := by
+    simp only [checkConditions, List.append_eq_nil_iff] at hsame
+    simpa using require_nil.mp (List.flatMap_eq_nil_iff.mp hsame.1 k hk)
+  have hagree : ∀ x ∈ t.reservedNames, env x = c x := by
+    intro x hx
+    refine bindAll_other henv fun hb => ?_
+    simp only [checkNames, List.append_eq_nil_iff] at hnames
+    have := List.flatMap_eq_nil_iff.mp hnames.1.1 x hb
+    simp only [List.append_eq_nil_iff, require_nil] at this
+    simp [hx] at this
+  have hpass := hconds k hmem
+  simp only [Condition.passes, evalsToTrue, Bool.or_eq_true, Bool.and_eq_true,
+    Option.isNone_iff_eq_none, decide_eq_true_eq] at hpass
+  rw [eval_closed s hagree k.expr hclosed] at hpass
+  exact hpass
+
+/-- An approved call is within the tenant's maximums. -/
+theorem conform_limits {m : Mandate} {t : Template} (h : conform m t = []) {u : Usage}
+    {s : State} {c : Call} (hg : gate m u s c = .approve) :
+    u.used < t.maximums.maxUses ∧ u.age < t.maximums.maxValiditySeconds ∧
+    ∀ p ∈ t.boundedLists, ∀ vs, c p = some (.list vs) → vs.length ≤ t.maximums.maxItems := by
+  obtain ⟨_, hage, hused, hitems, _, _⟩ := gate_approved hg
+  simp only [conform, List.append_eq_nil_iff] at h
+  obtain ⟨⟨_, hvalues⟩, _⟩ := h
+  simp only [checkValues, List.append_eq_nil_iff, require_nil, inRange, Bool.and_eq_true,
+    decide_eq_true_eq] at hvalues
+  obtain ⟨⟨⟨⟨huses, hvalidity⟩, hlists⟩, _⟩, _⟩ := hvalues
+  refine ⟨by omega, by omega, fun p hp vs hvs => ?_⟩
+  have hl := List.flatMap_eq_nil_iff.mp hlists p hp
+  split at hl
+  · rename_i n hn
+    have hw := hitems (p, n) (mem_of_lookup hn)
+    simp only [require_nil, Bool.and_eq_true, decide_eq_true_eq] at hl
+    simp only [withinItems, hvs, decide_eq_true_eq] at hw
+    omega
+  · simp [require] at hl
+
+/-- The guarantee. Any call that the gate approves, under a mandate that
+conforms to the template generated for the tool, satisfies every policy that
+applies to a parameter of the tool. -/
+theorem policies_enforced {policies : List Policy} {sig : Signature} {max : Maximums}
+    {t : Template} {m : Mandate} (hgen : generate policies sig max = .ok t)
+    (hconf : conform m t = []) {u : Usage} {s : State} {c : Call}
+    (hgate : gate m u s c = .approve) :
+    ∀ p ∈ sig.params, ∀ q ∈ policies, q.appliesTo = p.label → q.holds p s c :=
+  fun p hp q hq hl =>
+    generator_sound hgen s c (conform_sound hconf hgate) p hp q (mem_applicable.mpr ⟨hq, hl⟩)
 
 end MandatePap

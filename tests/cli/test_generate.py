@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from conftest import Generate
+from conftest import Command
 
 GOLDEN = Path(__file__).parent / "golden"
 CASES = sorted(p.name.removesuffix(".input.json") for p in GOLDEN.glob("*.input.json"))
@@ -18,13 +18,13 @@ def load(name: str) -> Any:
     return json.loads((GOLDEN / f"{name}.input.json").read_text())
 
 
-def template(generate: Generate, payload: Any) -> Any:
+def template(generate: Command, payload: Any) -> Any:
     code, out = generate(payload)
     assert code == 0, out
     return json.loads(out)
 
 
-def error(generate: Generate, payload: Any) -> tuple[str, str]:
+def error(generate: Command, payload: Any) -> tuple[str, str]:
     code, out = generate(payload)
     assert code == 1, out
     body = json.loads(out)["error"]
@@ -37,7 +37,7 @@ def canonical(value: Any) -> str:
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_golden(generate: Generate, name: str) -> None:
+def test_golden(generate: Command, name: str) -> None:
     code, out = generate((GOLDEN / f"{name}.input.json").read_bytes())
     assert code == 0
     assert out == (GOLDEN / f"{name}.expected.json").read_text()
@@ -45,7 +45,7 @@ def test_golden(generate: Generate, name: str) -> None:
 
 @pytest.mark.parametrize("name", CASES)
 def test_output_is_canonical_and_the_hash_covers_everything_else(
-    generate: Generate, name: str
+    generate: Command, name: str
 ) -> None:
     _, out = generate(load(name))
     body = json.loads(out)
@@ -54,14 +54,14 @@ def test_output_is_canonical_and_the_hash_covers_everything_else(
     assert claimed == "sha256:" + hashlib.sha256(canonical(body).encode()).hexdigest()
 
 
-def test_the_order_of_policies_does_not_matter(generate: Generate) -> None:
+def test_the_order_of_policies_does_not_matter(generate: Command) -> None:
     payload = load("update_scheduled_transaction")
     before = generate(payload)
     payload["policies"].reverse()
     assert generate(payload) == before
 
 
-def test_conditions_follow_parameter_order_then_policy_id(generate: Generate) -> None:
+def test_conditions_follow_parameter_order_then_policy_id(generate: Command) -> None:
     payload = load("update_scheduled_transaction")
     extra = copy.deepcopy(payload["policies"][1])
     extra["id"] = "a-limit"
@@ -74,14 +74,14 @@ def test_conditions_follow_parameter_order_then_policy_id(generate: Generate) ->
     ]
 
 
-def test_the_bound_variable_does_not_clash_with_a_parameter(generate: Generate) -> None:
+def test_the_bound_variable_does_not_clash_with_a_parameter(generate: Command) -> None:
     payload = load("send_email")
     payload["signature"]["params"][0]["name"] = "r"
     conditions = template(generate, payload)["generated_conditions"]
     assert conditions[0]["cel"] == "r.all(r_1, directory.is_known(r_1))"
 
 
-def test_text_outside_ascii_is_hashed_as_utf8(generate: Generate) -> None:
+def test_text_outside_ascii_is_hashed_as_utf8(generate: Command) -> None:
     payload = load("unconstrained")
     payload["signature"]["tool"] = 'olá \U0001f600 "\\\t\b\x01'
     code, out = generate(payload)
@@ -89,7 +89,7 @@ def test_text_outside_ascii_is_hashed_as_utf8(generate: Generate) -> None:
     assert out == canonical(json.loads(out)) + "\n"
 
 
-def test_the_hash_is_right_at_every_padding_length(generate: Generate) -> None:
+def test_the_hash_is_right_at_every_padding_length(generate: Command) -> None:
     payload = load("unconstrained")
     for length in range(1, 65):
         payload["signature"]["tool"] = "t" * length
@@ -159,7 +159,7 @@ def nested(depth: int) -> Any:
         ("maximums.max_uses", 1.5, "invalid_input"),
     ],
 )
-def test_errors(generate: Generate, at: str, value: Any, code: str) -> None:
+def test_errors(generate: Command, at: str, value: Any, code: str) -> None:
     payload = load("update_scheduled_transaction")
     *parents, last = at.split(".")
     target = payload
@@ -171,7 +171,7 @@ def test_errors(generate: Generate, at: str, value: Any, code: str) -> None:
     assert path
 
 
-def test_bounds_of_different_policies_can_contradict(generate: Generate) -> None:
+def test_bounds_of_different_policies_can_contradict(generate: Command) -> None:
     payload = load("update_scheduled_transaction")
     floor: Any = {"op": ">=", "args": [VAR, {"int": 10}]}
     payload["policies"].append({"id": "floor", "applies_to": "money", "var": "x", "require": floor})
@@ -181,12 +181,12 @@ def test_bounds_of_different_policies_can_contradict(generate: Generate) -> None
 
 
 @pytest.mark.parametrize("missing", ["policies", "signature", "maximums"])
-def test_missing_section(generate: Generate, missing: str) -> None:
+def test_missing_section(generate: Command, missing: str) -> None:
     payload = load("update_scheduled_transaction")
     del payload[missing]
     assert error(generate, payload)[0] == "invalid_input"
 
 
 @pytest.mark.parametrize("raw", [b"", b"{", b'"\xff"'])
-def test_invalid_json(generate: Generate, raw: bytes) -> None:
+def test_invalid_json(generate: Command, raw: bytes) -> None:
     assert error(generate, raw)[0] == "invalid_json"

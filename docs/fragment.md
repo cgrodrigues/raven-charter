@@ -58,6 +58,7 @@ leaves its parameter unchecked. The host must check labels against its own list.
 
 The template, in canonical JSON: keys sorted, no insignificant whitespace, UTF-8.
 
+- Each condition has its CEL text in `cel` and its syntax tree in `expr`.
 - Conditions follow the order of the parameters, then the policy id.
 - A condition with `"optional": true` applies only when the call supplies the parameter.
 - `ranges.max_items` bounds the length of each list that has a condition.
