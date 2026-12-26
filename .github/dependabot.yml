@@ -1,0 +1,17 @@
+# The Lean toolchain and the pinned elan release are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    versioning-strategy: lockfile-only
+    groups:
+      python-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    groups:
+      actions-minor-patch:
+        update-types: ["minor", "patch"]
