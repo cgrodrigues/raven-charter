@@ -1,9 +1,13 @@
 name = "mandate-pap"
 version = "0.1.0"
-defaultTargets = ["MandatePap", "mandate-pap"]
+defaultTargets = ["MandatePap", "Examples", "mandate-pap"]
 
 [[lean_lib]]
 name = "MandatePap"
+
+[[lean_lib]]
+name = "Examples"
+globs = ["Examples.+"]
 
 [[lean_exe]]
 name = "mandate-pap"

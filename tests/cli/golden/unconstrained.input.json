@@ -1,0 +1,59 @@
+{
+  "policies": [
+    {
+      "id": "known-destination",
+      "applies_to": "payment_destination",
+      "var": "x",
+      "require": {
+        "op": ">",
+        "args": [
+          {
+            "call": {
+              "ns": "bank",
+              "fn": "count_sent_to",
+              "args": [
+                {
+                  "var": "x"
+                }
+              ]
+            }
+          },
+          {
+            "int": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "small-amounts",
+      "applies_to": "money",
+      "var": "x",
+      "require": {
+        "op": "<",
+        "args": [
+          {
+            "var": "x"
+          },
+          {
+            "int": 10
+          }
+        ]
+      }
+    }
+  ],
+  "signature": {
+    "tool": "get_balance",
+    "params": [],
+    "effects": [
+      {
+        "op": "consume",
+        "key": "request_id"
+      }
+    ]
+  },
+  "maximums": {
+    "max_uses": 50,
+    "max_validity_seconds": 7200,
+    "max_items": 20
+  }
+}

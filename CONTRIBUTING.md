@@ -15,8 +15,11 @@ uv sync
 uv run ruff check
 uv run ruff format --check
 uv run mypy
-uv run pytest
+uv run pytest                 # tests/cli needs the Lean build above
 ```
+
+The files in `tests/cli/golden/` hold the exact expected output. If one changes,
+the change to the generator is a breaking one.
 
 ## Rules
 
