@@ -8,5 +8,6 @@ import MandatePap.Policy
 import MandatePap.Sha256
 import MandatePap.Signature
 import MandatePap.Template
+import MandatePap.Theorems
 import MandatePap.Typing
 import MandatePap.Version
