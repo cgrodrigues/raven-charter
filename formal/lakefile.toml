@@ -1,0 +1,10 @@
+name = "mandate-pap"
+version = "0.1.0"
+defaultTargets = ["MandatePap", "mandate-pap"]
+
+[[lean_lib]]
+name = "MandatePap"
+
+[[lean_exe]]
+name = "mandate-pap"
+root = "Main"

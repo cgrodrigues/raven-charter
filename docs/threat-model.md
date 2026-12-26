@@ -1,0 +1,30 @@
+# Threat model
+
+> **Status: design.** The proofs are not written yet.
+
+The component generates mandate templates and checks mandates against them. It
+does not enforce anything when a tool is called: the gate of the host system does.
+
+## To be proved in Lean
+
+- The generator never produces a template more permissive than the policies.
+- Adding extra conditions to a mandate preserves the guarantee.
+- A mandate accepted by the conformance check inherits the guarantee of its template.
+
+## Assumed, not proved
+
+- Parameter labels are complete and correct.
+- The CEL policies say what the company means.
+- The CEL parser and the JSON reader and writer are correct.
+- The host gate behaves like the gate model in Lean.
+- Connectors return the true state of the systems of record.
+- The HTTP wrapper passes bytes through unchanged.
+- Omitting an optional argument is harmless: the tool does not replace it with a
+  value that a policy would have refused.
+
+## Not covered
+
+- Rules nobody wrote.
+- Cumulative limits across mandates or over time.
+- Delegation between agents.
+- Whether a tool does what it declares.
