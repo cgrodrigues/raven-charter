@@ -8,13 +8,21 @@ Proof audit, run by CI with `lake env lean Audit.lean`.
 Collects the axioms behind every declaration of the `MandatePap` modules and
 fails on anything beyond Lean's three standard ones. `sorry` and `admit` show
 up as `sorryAx`, and `native_decide` as an axiom of its own, so both fail.
+It also prints the axioms of each headline theorem, and fails if one is missing.
 -/
 
 open Lean Elab Command
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
+def headlineTheorems : List Name :=
+  [`MandatePap.generator_sound, `MandatePap.generator_complete, `MandatePap.add_preserves]
+
 run_cmd do
+  for name in headlineTheorems do
+    let some (.thmInfo _) := (← getEnv).find? name
+      | throwError "proof audit: headline theorem {name} not found"
+    logInfo m!"{name}: {(← collectAxioms name).toList}"
   let header := (← getEnv).header
   let mut checked : Nat := 0
   let mut bad : Array String := #[]

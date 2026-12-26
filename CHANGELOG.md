@@ -8,6 +8,9 @@ the same input is a breaking change.
 
 ### Added
 
+- Proofs that a generated template is never more permissive than the policies
+  (`generator_sound`), refuses nothing that they allow (`generator_complete`), and keeps
+  its conditions when others are added (`add_preserves`).
 - `mandate-pap generate`: from policies, a tool signature and the tenant's maximums
   to a mandate template in canonical JSON.
 - The supported CEL fragment: syntax tree, type check, semantics and CEL text.

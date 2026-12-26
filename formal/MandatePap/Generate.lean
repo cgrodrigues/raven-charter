@@ -98,17 +98,21 @@ def instantiate (reserved : List String) (p : Param) (q : Policy) : Condition :=
       .all (.var p.name) r (q.require.rename (r :: avoid) [(q.var, r)])
   { policy := q.id, param := p.name, optional := p.optional, expr }
 
-def checkParam (path : String) (reserved : List String) (p : Param) (qs : List Policy) :
+/-- Check one policy against the parameter it applies to. -/
+def checkPolicy (path : String) (reserved : List String) (p : Param) (q : Policy) :
     Result Unit := do
   let element := match p.type with
     | .scalar t | .list t => t
-  for q in qs do
-    if let some ns := q.require.namespaces.find? reserved.contains then
-      fail "name_clash" s!"parameter '{ns}' has the name of a connector that policy '{q.id}' calls" path
-    match checkCondition path q.var element q.require with
-    | .ok () => pure ()
-    | .error e => throw { e with
-        message := s!"policy '{q.id}' on parameter '{p.name}' ({p.type.name}): {e.message}" }
+  if let some ns := q.require.namespaces.find? reserved.contains then
+    fail "name_clash" s!"parameter '{ns}' has the name of a connector that policy '{q.id}' calls" path
+  match checkCondition path q.var element q.require with
+  | .ok () => pure ()
+  | .error e => throw { e with
+      message := s!"policy '{q.id}' on parameter '{p.name}' ({p.type.name}): {e.message}" }
+
+def checkParam (path : String) (reserved : List String) (p : Param) (qs : List Policy) :
+    Result Unit := do
+  qs.forM (checkPolicy path reserved p)
   let interval : Interval :=
     qs.foldl (fun (i : Interval) q => i.inter (q.require.bounds q.var)) {}
   if interval.hi < interval.lo then
@@ -118,7 +122,7 @@ def checkParam (path : String) (reserved : List String) (p : Param) (qs : List P
 def generate (policies : List Policy) (sig : Signature) (maximums : Maximums) :
     Result Template := do
   let reserved := sig.params.map (·.name)
-  for (p, i) in sig.params.zipIdx do
+  sig.params.zipIdx.forM fun (p, i) =>
     checkParam s!"signature.params[{i}]" reserved p (applicable policies p)
   return {
     tool := sig.tool

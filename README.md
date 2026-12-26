@@ -14,15 +14,15 @@ Both are written in Lean 4 and compiled to one executable. A thin HTTP wrapper
 will let [Raven OS](https://github.com/cgrodrigues/raven-os), or any other
 tool-calling agent platform, run it as a sidecar.
 
-> **Status: early development.** `generate` works from the command line. The
-> theorems are not proved yet, and `conform` and the HTTP wrapper are not
-> implemented yet.
+> **Status: early development.** `generate` works from the command line, and is proved
+> never to give a template more permissive than the policies. `conform` and the HTTP
+> wrapper are not implemented yet, so the guarantee does not reach mandates yet.
 
 ## What it aims to guarantee
 
 Any call approved under a mandate that conforms to a generated template satisfies
 every applicable policy in force. See [the guarantee](docs/guarantee.md) for the
-planned theorems and [the threat model](docs/threat-model.md) for what they assume
+theorems and which are proved, and [the threat model](docs/threat-model.md) for what they assume
 and what they leave out.
 
 ## Build
