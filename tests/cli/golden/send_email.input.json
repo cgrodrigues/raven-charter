@@ -1,0 +1,46 @@
+{
+  "policies": [
+    {
+      "id": "known-address",
+      "applies_to": "email_destination",
+      "var": "x",
+      "require": {
+        "call": {
+          "ns": "directory",
+          "fn": "is_known",
+          "args": [
+            {
+              "var": "x"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "signature": {
+    "tool": "send_email",
+    "params": [
+      {
+        "name": "recipients",
+        "type": "list<string>",
+        "label": "email_destination"
+      },
+      {
+        "name": "cc",
+        "type": "list<string>",
+        "label": "email_destination",
+        "optional": true
+      },
+      {
+        "name": "subject",
+        "type": "string",
+        "label": "neutral"
+      }
+    ]
+  },
+  "maximums": {
+    "max_uses": 50,
+    "max_validity_seconds": 7200,
+    "max_items": 20
+  }
+}

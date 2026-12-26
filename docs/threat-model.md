@@ -13,11 +13,15 @@ does not enforce anything when a tool is called: the gate of the host system doe
 
 ## Assumed, not proved
 
-- Parameter labels are complete and correct.
+- Parameter labels are complete and correct. A misspelt label matches no policy, so
+  its parameter is left unchecked.
 - The CEL policies say what the company means.
 - The CEL parser and the JSON reader and writer are correct.
 - The host gate behaves like the gate model in Lean.
 - Connectors return the true state of the systems of record.
+- Connectors return values of their declared types, and the host checks this.
+  `cel-python` accepts some mistyped expressions that the Lean model treats as
+  errors, such as `x > 0 || 3`.
 - The HTTP wrapper passes bytes through unchanged.
 - Omitting an optional argument is harmless: the tool does not replace it with a
   value that a policy would have refused.

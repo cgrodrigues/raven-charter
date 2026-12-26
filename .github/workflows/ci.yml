@@ -48,12 +48,17 @@ jobs:
             "$tmp/elan-init" -y --no-modify-path --default-toolchain none
           fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build, treating warnings (including sorry) as errors
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - name: Build and check the examples, treating warnings (including sorry) as errors
         run: lake build --wfail
       - name: Audit the axioms behind every declaration
         run: lake env lean Audit.lean
-      - name: Smoke test
-        run: ./.lake/build/bin/mandate-pap info
+      - name: Test the executable
+        run: uv run --locked pytest -q tests/cli
+        working-directory: .
 
   python:
     name: Python lint, types and tests
@@ -73,4 +78,4 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run mypy
-      - run: uv run pytest -q
+      - run: uv run pytest -q --ignore=tests/cli

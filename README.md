@@ -14,8 +14,9 @@ Both are written in Lean 4 and compiled to one executable. A thin HTTP wrapper
 will let [Raven OS](https://github.com/cgrodrigues/raven-os), or any other
 tool-calling agent platform, run it as a sidecar.
 
-> **Status: early development.** The repository holds the project skeleton only.
-> `generate`, `conform`, the proofs and the HTTP wrapper are not implemented yet.
+> **Status: early development.** `generate` works from the command line. The
+> theorems are not proved yet, and `conform` and the HTTP wrapper are not
+> implemented yet.
 
 ## What it aims to guarantee
 
@@ -33,6 +34,30 @@ cd formal
 lake build
 ./.lake/build/bin/mandate-pap info
 ```
+
+## Example
+
+An assistant may edit a scheduled payment, such as the rent. The company's policy
+is that money only goes to someone it has paid before:
+
+```yaml
+- id: known-destination
+  applies_to: payment_destination
+  var: x
+  require: bank.count_sent_to(x) > 0
+```
+
+The tool `update_scheduled_transaction` labels its `recipient` parameter
+`payment_destination`, so the generated template carries the condition
+`bank.count_sent_to(recipient) > 0`. To run it, from the root of the repository:
+
+```bash
+formal/.lake/build/bin/mandate-pap generate \
+  < tests/cli/golden/update_scheduled_transaction.input.json
+```
+
+The executable reads expressions as syntax trees, not as CEL text.
+[The fragment](docs/fragment.md) describes the input, the output and the error codes.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full set of checks.
 
