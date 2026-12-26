@@ -4,7 +4,7 @@
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
 A small, stateless component for the administration side (PAP) of an agent
-authorisation system. It will do two things:
+authorisation system. It does two things:
 
 1. **Generate** the mandate template for a tool from the company policies, written
    in CEL, and the tool's annotated signature.
@@ -14,16 +14,20 @@ Both are written in Lean 4 and compiled to one executable. A thin HTTP wrapper
 will let [Raven OS](https://github.com/cgrodrigues/raven-os), or any other
 tool-calling agent platform, run it as a sidecar.
 
-> **Status: early development.** `generate` works from the command line, and is proved
-> never to give a template more permissive than the policies. `conform` and the HTTP
-> wrapper are not implemented yet, so the guarantee does not reach mandates yet.
+> **Status: early development.** Both commands work from the command line and the theorems
+> are proved. The HTTP wrapper is not implemented yet, and there is no release.
 
-## What it aims to guarantee
+## The guarantee
 
-Any call approved under a mandate that conforms to a generated template satisfies
-every applicable policy in force. See [the guarantee](docs/guarantee.md) for the
-theorems and which are proved, and [the threat model](docs/threat-model.md) for what they assume
-and what they leave out.
+When a tool is registered, its mandate template is generated from the company policies
+and the semantic types of the tool parameters. A theorem, proved once in Lean, guarantees
+that any call approved under a mandate that conforms to that template satisfies every
+applicable policy in force.
+
+[The guarantee](docs/guarantee.md) states the theorems, and
+[the threat model](docs/threat-model.md) says what they assume and what they leave out.
+Above all, they assume that the parameter labels are right and that the host's gate follows
+[these rules](docs/conform.md#what-the-gate-must-do).
 
 ## Build
 
@@ -57,7 +61,8 @@ formal/.lake/build/bin/mandate-pap generate \
 ```
 
 The executable reads expressions as syntax trees, not as CEL text.
-[The fragment](docs/fragment.md) describes the input, the output and the error codes.
+[The fragment](docs/fragment.md) describes the input, the output and the error codes of
+`generate`, and [mandates](docs/conform.md) those of `conform`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers the full set of checks.
 

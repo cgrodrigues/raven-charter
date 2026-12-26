@@ -6,10 +6,7 @@ does not enforce anything when a tool is called: the gate of the host system doe
 ## Proved in Lean
 
 - The generator never produces a template more permissive than the policies.
-- Adding extra conditions to a template preserves the guarantee.
-
-## To be proved in Lean
-
+- Adding extra conditions to a mandate preserves the guarantee.
 - A mandate accepted by the conformance check inherits the guarantee of its template.
 
 ## Assumed, not proved
@@ -20,6 +17,9 @@ does not enforce anything when a tool is called: the gate of the host system doe
 - The CEL parser, the CEL text that the generator prints, and the JSON reader and writer
   are correct.
 - The host gate behaves like the gate model in Lean.
+  [What the gate must do](conform.md#what-the-gate-must-do) lists the rules.
+- The template came from the generator, with the policies in force. The host can confirm it
+  by generating the template again.
 - Connectors return the true state of the systems of record.
 - Connectors return values of their declared types, and the host checks this.
   `cel-python` accepts some mistyped expressions that the Lean model treats as

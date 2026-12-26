@@ -11,16 +11,16 @@ inductive Scalar where
   | int (n : Int)
   | bool (b : Bool)
   | str (s : String)
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 inductive Value where
   | scalar (v : Scalar)
   | list (vs : List Scalar)
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 inductive CmpOp where
   | eq | ne | lt | le | gt | ge
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 inductive Expr where
   | lit (v : Value)
@@ -33,7 +33,45 @@ inductive Expr where
   | not (a : Expr)
   /-- `xs.all(x, body)`. -/
   | all (xs : Expr) (x : String) (body : Expr)
-  deriving Repr, BEq
+  deriving Repr
+
+/-! Lean does not derive decidable equality for a type nested in `List`. -/
+
+mutual
+def Expr.same : Expr → Expr → Bool
+  | .lit v, .lit w => v == w
+  | .var x, .var y => x == y
+  | .call ns fn as, .call ns' fn' bs => ns == ns' && fn == fn' && Expr.sameArgs as bs
+  | .cmp op a b, .cmp op' a' b' => op == op' && a.same a' && b.same b'
+  | .and a b, .and a' b' => a.same a' && b.same b'
+  | .or a b, .or a' b' => a.same a' && b.same b'
+  | .not a, .not a' => a.same a'
+  | .all xs x body, .all xs' x' body' => xs.same xs' && x == x' && body.same body'
+  | _, _ => false
+
+def Expr.sameArgs : List Expr → List Expr → Bool
+  | [], [] => true
+  | a :: as, b :: bs => a.same b && Expr.sameArgs as bs
+  | _, _ => false
+end
+
+mutual
+theorem Expr.same_iff : (a b : Expr) → (a.same b = true ↔ a = b)
+  | .lit _, b => by cases b <;> simp [Expr.same]
+  | .var _, b => by cases b <;> simp [Expr.same]
+  | .call _ _ as, b => by cases b <;> simp [Expr.same, Expr.sameArgs_iff as, and_assoc]
+  | .cmp _ x y, b => by cases b <;> simp [Expr.same, Expr.same_iff x, Expr.same_iff y, and_assoc]
+  | .and x y, b => by cases b <;> simp [Expr.same, Expr.same_iff x, Expr.same_iff y]
+  | .or x y, b => by cases b <;> simp [Expr.same, Expr.same_iff x, Expr.same_iff y]
+  | .not x, b => by cases b <;> simp [Expr.same, Expr.same_iff x]
+  | .all x _ y, b => by cases b <;> simp [Expr.same, Expr.same_iff x, Expr.same_iff y, and_assoc]
+
+theorem Expr.sameArgs_iff : (as bs : List Expr) → (Expr.sameArgs as bs = true ↔ as = bs)
+  | [], bs => by cases bs <;> simp [Expr.sameArgs]
+  | a :: as, bs => by cases bs <;> simp [Expr.sameArgs, Expr.same_iff a, Expr.sameArgs_iff as]
+end
+
+instance : DecidableEq Expr := fun a b => decidable_of_iff _ (Expr.same_iff a b)
 
 def CmpOp.symbol : CmpOp → String
   | .eq => "==" | .ne => "!=" | .lt => "<" | .le => "<=" | .gt => ">" | .ge => ">="

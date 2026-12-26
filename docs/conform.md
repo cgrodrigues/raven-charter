@@ -1,0 +1,63 @@
+# Mandates and the `conform` command
+
+A mandate is a template with its values filled in. It may also narrow the template with
+conditions of its own. `conform` decides whether a mandate is a faithful instance of a
+template, by direct comparison.
+
+```bash
+mandate-pap conform < input.json      # {"mandate": {}, "template": {}}
+```
+
+## Mandate
+
+| Field | Content |
+|---|---|
+| `tool`, `template_hash`, `generated_conditions`, `effects` | Copied from the template, unchanged |
+| `values` | `max_uses`, `validity_seconds` and, if the template has it, `max_items` for each list. Each one is a number inside the template's range |
+| `extra_conditions` | Optional. Expressions that must also be true |
+| `extra_bindings` | Optional. A list of `{"name": ..., "expr": ...}`: new names for the extra expressions to use. Each may use the names before it |
+| `ceilings` | Optional. The highest value allowed for an integer parameter, such as `{"amount": 2000}` |
+
+Expressions are syntax trees of [the supported fragment](fragment.md).
+
+## Verdict
+
+| Exit code | Output |
+|---|---|
+| 0 | `{"verdict": "conformant"}` |
+| 3 | `{"verdict": "non_conformant", "violations": [...]}`, each with a `code`, a `message` and a `path` |
+| 1 | `{"error": {...}}`: the input could not be read as a mandate and a template |
+
+| Violation | Meaning |
+|---|---|
+| `template_hash_mismatch`, `tool_mismatch` | The mandate refers to another template or tool |
+| `template_altered` | The template does not match its own hash, or its fields contradict each other |
+| `invalid_template` | A condition uses a name that is not a parameter. Never happens with a generated template |
+| `condition_missing`, `condition_changed` | A generated condition is absent or different |
+| `condition_unexpected` | A condition of the mandate's own is among the generated ones |
+| `reserved_name_redefined` | An extra binding or expression gives a parameter's name another meaning |
+| `connector_name_redefined` | An extra binding has the name of a connector in use |
+| `duplicate_binding` | A name is bound twice |
+| `value_out_of_range`, `value_missing`, `value_unexpected` | A value is outside its range, absent, or for something that the template does not limit |
+| `effects_changed` | The effects differ from the template's |
+| `extra_expression_unsupported` | An extra expression is outside the fragment |
+
+An accepted template is one that is consistent, not necessarily one that came from the
+generator: anybody can build a template and hash it. Because generation is deterministic,
+a host confirms the origin by generating the template again and comparing `template_hash`.
+
+## What the gate must do
+
+The theorems are about a model of the host's gate, in `formal/MandatePap/Gate.lean`. For
+them to say something about a real gate, it must refuse a call unless all of these hold:
+
+1. The mandate is valid now, and has been used fewer than `max_uses` times.
+2. Every list argument with a `max_items` is no longer than that.
+3. Every argument with a ceiling is an integer no higher than it, or is missing.
+4. Every extra binding has a value. They are evaluated in order.
+5. Every generated condition is true. One with `"optional": true` is skipped if the call
+   does not supply its parameter.
+6. Every extra condition is true.
+
+An error or an exception during evaluation is a refusal. The gate must also check what the
+model takes for granted: the mandate's signature, and that it is for this agent and tool.

@@ -10,7 +10,7 @@ structure Error where
   code : String
   message : String
   path : String := ""
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 abbrev Result := Except Error
 

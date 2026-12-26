@@ -8,12 +8,12 @@ open Lean (Json)
 
 inductive ScalarType where
   | int | bool | string
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 inductive ParamType where
   | scalar (t : ScalarType)
   | list (t : ScalarType)
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 structure Param where
   name : String

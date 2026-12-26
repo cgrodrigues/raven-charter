@@ -16,7 +16,7 @@ inductive Kind where
   | scalar (t : ScalarType)
   /-- A list, with its element type if known. -/
   | list (t : Option ScalarType)
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 def Kind.describe : Kind → String
   | .any => "any"

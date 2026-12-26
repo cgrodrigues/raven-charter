@@ -16,7 +16,8 @@ open Lean Elab Command
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
 def headlineTheorems : List Name :=
-  [`MandatePap.generator_sound, `MandatePap.generator_complete, `MandatePap.add_preserves]
+  [`MandatePap.generator_sound, `MandatePap.generator_complete, `MandatePap.add_preserves,
+   `MandatePap.conform_sound, `MandatePap.conform_limits, `MandatePap.policies_enforced]
 
 run_cmd do
   for name in headlineTheorems do

@@ -14,7 +14,7 @@ namespace MandatePap
 inductive Outcome where
   | ok (v : Value)
   | error
-  deriving Repr, BEq, DecidableEq
+  deriving Repr, DecidableEq
 
 /-- The state of the systems of record, seen through the connectors. -/
 abbrev State := (ns fn : String) → List Value → Outcome
