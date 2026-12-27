@@ -1,0 +1,10 @@
+*
+!LICENSE
+!NOTICE
+!README.md
+!pyproject.toml
+!uv.lock
+!src
+!formal
+formal/.lake
+**/__pycache__

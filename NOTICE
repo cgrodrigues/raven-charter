@@ -2,3 +2,13 @@ raven-mandate-pap
 Copyright (c) 2026 The raven-mandate-pap Authors (see AUTHORS.md)
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The executable contains the Lean 4 runtime and libraries (Apache-2.0) and the
+third-party code they use. Their licences are in the release archive, and in
+/usr/share/doc/lean4 in the container image.
+
+The container image also contains Python, Debian packages, and the Python
+packages in uv.lock, each with its own licence.
+
+tests/cli/cel_spec contains test cases from the CEL specification,
+https://github.com/google/cel-spec (Apache-2.0).

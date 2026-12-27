@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The release runs all of it again.
+  workflow_call:
 
 permissions: {}
 
@@ -79,3 +81,17 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy
       - run: uv run pytest -q --ignore=tests/cli
+
+  image:
+    name: Container image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag mandate-pap:test --build-arg "REVISION=$GITHUB_SHA" .
+      - name: Run the banking example through the service
+        run: tests/image.sh mandate-pap:test

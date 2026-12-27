@@ -18,7 +18,8 @@ mandate-pap conform < input.json      # {"mandate": {}, "template": {}}
 | `extra_bindings` | Optional. A list of `{"name": ..., "expr": ...}`: new names for the extra expressions to use. Each may use the names before it |
 | `ceilings` | Optional. The highest value allowed for an integer parameter, such as `{"amount": 2000}` |
 
-Expressions are syntax trees of [the supported fragment](fragment.md).
+Expressions are syntax trees of [the supported fragment](fragment.md). In the
+[HTTP service](api.md), the ones that a mandate adds are CEL text.
 
 ## Verdict
 

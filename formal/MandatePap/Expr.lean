@@ -79,6 +79,42 @@ def CmpOp.symbol : CmpOp → String
 def CmpOp.ofSymbol? (s : String) : Option CmpOp :=
   [CmpOp.eq, .ne, .lt, .le, .gt, .ge].find? (·.symbol == s)
 
+/-! ### Names -/
+
+mutual
+/-- The connector namespaces an expression calls. -/
+def Expr.namespaces : Expr → List String
+  | .lit _ | .var _ => []
+  | .call ns _ args => ns :: Expr.argsNamespaces args
+  | .cmp _ a b | .and a b | .or a b => a.namespaces ++ b.namespaces
+  | .not a => a.namespaces
+  | .all xs _ body => xs.namespaces ++ body.namespaces
+
+def Expr.argsNamespaces : List Expr → List String
+  | [] => []
+  | e :: es => e.namespaces ++ Expr.argsNamespaces es
+end
+
+mutual
+/-- The names that an expression binds with `all`. -/
+def Expr.binders : Expr → List String
+  | .lit _ | .var _ => []
+  | .call _ _ args => Expr.argsBinders args
+  | .cmp _ a b | .and a b | .or a b => a.binders ++ b.binders
+  | .not a => a.binders
+  | .all xs x body => x :: (xs.binders ++ body.binders)
+
+def Expr.argsBinders : List Expr → List String
+  | [] => []
+  | e :: es => e.binders ++ Expr.argsBinders es
+end
+
+/-- A connector that an expression calls by the name of one of its own values.
+`x.startsWith("a")` is a string function if `x` is a value, and those are
+outside the fragment. -/
+def Expr.methodCall? (values : List String) (e : Expr) : Option String :=
+  e.namespaces.find? (values ++ e.binders).contains
+
 /-! ### JSON -/
 
 def Scalar.toJson : Scalar → Json
@@ -156,6 +192,9 @@ def Expr.decodeAux : Nat → String → Json → Result Expr
         | some op => return .cmp op a b
         | none => fail "unknown_node" s!"unsupported operator '{op}'" path
       | op, _ => fail "unknown_node" s!"unsupported operator '{op}' or wrong number of operands" path
+    | [("unsupported", .str what)] =>
+      -- How the CEL reader reports a construct that has no node.
+      fail "unknown_node" s!"{what} is outside the supported fragment" path
     | fs =>
       let keys := ", ".intercalate (fs.map (·.1))
       fail "unknown_node" s!"not a node of the supported fragment (fields: {keys})" path

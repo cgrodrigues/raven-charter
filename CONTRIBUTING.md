@@ -16,6 +16,15 @@ uv run ruff check
 uv run ruff format --check
 uv run mypy
 uv run pytest                 # tests/cli needs the Lean build above
+
+docker build -t mandate-pap:test .
+tests/image.sh mandate-pap:test
+```
+
+To run the service without Docker:
+
+```bash
+PAP_EXECUTABLE=formal/.lake/build/bin/mandate-pap uv run python -m mandate_pap
 ```
 
 The files in `tests/cli/golden/` hold the exact expected output. If one changes,
@@ -32,6 +41,14 @@ the change to the generator is a breaking one.
 - Open an issue before adding a dependency, Mathlib included.
 - Pin GitHub Actions to a full commit SHA, with the version in a comment.
 - Write documentation in UK English.
+
+## Releases
+
+1. Set the version in `pyproject.toml`, `formal/MandatePap/Version.lean` and `CITATION.cff`
+   (with `date-released`), run `uv lock`, and regenerate the golden files.
+2. Give the version its section in `CHANGELOG.md`, and merge to `main`.
+3. Push the tag, such as `v0.1.0`. The workflow checks the versions, runs the CI, and then
+   publishes the image and the GitHub release.
 
 ## Commits
 

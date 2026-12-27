@@ -1,13 +1,17 @@
 [project]
 name = "raven-mandate-pap"
-version = "0.1.0.dev0"
-description = "HTTP wrapper around the Lean mandate template generator."
+version = "0.1.0"
+description = "HTTP service around the Lean mandate template generator."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Carlos Rodrigues" }]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "cel-python==0.5.0",
+    "starlette>=1.11.2,<2",
+    "uvicorn>=0.58,<0.59",
+]
 
 [dependency-groups]
 dev = [

@@ -37,20 +37,6 @@ def Expr.renameArgs (avoid : List String) (ren : List (String × String)) : List
   | e :: es => e.rename avoid ren :: Expr.renameArgs avoid ren es
 end
 
-mutual
-/-- The connector namespaces an expression calls. -/
-def Expr.namespaces : Expr → List String
-  | .lit _ | .var _ => []
-  | .call ns _ args => ns :: Expr.argsNamespaces args
-  | .cmp _ a b | .and a b | .or a b => a.namespaces ++ b.namespaces
-  | .not a => a.namespaces
-  | .all xs _ body => xs.namespaces ++ body.namespaces
-
-def Expr.argsNamespaces : List Expr → List String
-  | [] => []
-  | e :: es => e.namespaces ++ Expr.argsNamespaces es
-end
-
 /-! ### Contradictory bounds -/
 
 /-- The integers from `lo` to `hi`, both included. -/

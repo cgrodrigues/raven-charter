@@ -11,4 +11,4 @@ mandate that is accepted, counts as a vulnerability.
 
 ## Supported versions
 
-There is no release yet. Until 1.0, only the latest release will receive fixes.
+Until 1.0, only the latest release receives fixes.

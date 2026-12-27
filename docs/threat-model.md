@@ -24,7 +24,9 @@ does not enforce anything when a tool is called: the gate of the host system doe
 - Connectors return values of their declared types, and the host checks this.
   `cel-python` accepts some mistyped expressions that the Lean model treats as
   errors, such as `x > 0 || 3`.
-- The HTTP wrapper passes bytes through unchanged.
+- The HTTP service passes everything but CEL text through unchanged, and turns that text into
+  the right syntax tree. The tests compare it with the official CEL suite, and check that it
+  reads what the generator prints as the same tree.
 - Omitting an optional argument is harmless: the tool does not replace it with a
   value that a policy would have refused.
 
