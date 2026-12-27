@@ -5,12 +5,11 @@
   </picture>
 </h1>
 
-[![CI](https://github.com/cgrodrigues/raven-mandate-pap/actions/workflows/ci.yml/badge.svg)](https://github.com/cgrodrigues/raven-mandate-pap/actions/workflows/ci.yml)
+[![CI](https://github.com/cgrodrigues/raven-charter/actions/workflows/ci.yml/badge.svg)](https://github.com/cgrodrigues/raven-charter/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
 Raven Charter is a small, stateless component for the administration side (PAP) of an
-agent authorisation system. Its repository, package and container image are named
-`raven-mandate-pap`. It does two things:
+agent authorisation system. Its command is `mandate-pap`. It does two things:
 
 1. **Generate** the mandate template for a tool from the company policies, written
    in CEL, and the tool's annotated signature.
@@ -51,6 +50,9 @@ The tool `update_scheduled_transaction` labels its `recipient` parameter
 `bank.count_sent_to(recipient) > 0`.
 
 ## Quick start with Docker
+
+Version 0.1.0 was released under the project's earlier name, `raven-mandate-pap`, so its
+image keeps that name. Later images will be `ghcr.io/cgrodrigues/raven-charter`.
 
 ```bash
 export PAP_AUTH_TOKEN="$(openssl rand -hex 32)"
@@ -105,7 +107,8 @@ The executable reads expressions as syntax trees. Only the HTTP service reads CE
 ## Verify a release
 
 Images are signed by the release workflow, without a long-lived key. Verify the signature,
-then deploy by digest and not by tag:
+then deploy by digest and not by tag. The signatures of 0.1.0 carry the earlier name of the
+repository, so these commands use it; for later versions, use `raven-charter` throughout:
 
 ```bash
 cosign verify ghcr.io/cgrodrigues/raven-mandate-pap:0.1.0 \

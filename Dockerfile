@@ -40,11 +40,11 @@ FROM python
 COPY --from=lean /mandate-pap /usr/local/bin/mandate-pap
 COPY --from=lean /licences /usr/share/doc/lean4/
 COPY --from=service /app /app
-COPY LICENSE NOTICE /usr/share/doc/raven-mandate-pap/
+COPY LICENSE NOTICE /usr/share/doc/raven-charter/
 ARG VERSION=dev
 ARG REVISION=unknown
-LABEL org.opencontainers.image.title="raven-mandate-pap" \
-      org.opencontainers.image.source="https://github.com/cgrodrigues/raven-mandate-pap" \
+LABEL org.opencontainers.image.title="raven-charter" \
+      org.opencontainers.image.source="https://github.com/cgrodrigues/raven-charter" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.licenses="Apache-2.0"

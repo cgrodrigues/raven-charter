@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report vulnerabilities through
-[GitHub private vulnerability reporting](https://github.com/cgrodrigues/raven-mandate-pap/security/advisories/new),
+[GitHub private vulnerability reporting](https://github.com/cgrodrigues/raven-charter/security/advisories/new),
 not in a public issue. Include the version, the input and the result you expected.
 
 A template that is more permissive than its policies, or a non-conformant

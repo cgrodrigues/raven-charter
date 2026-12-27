@@ -1,5 +1,5 @@
 [project]
-name = "raven-mandate-pap"
+name = "raven-charter"
 version = "0.1.0"
 description = "HTTP service around the Lean mandate template generator."
 readme = "README.md"
@@ -23,6 +23,10 @@ dev = [
 [build-system]
 requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
+
+[project.urls]
+Repository = "https://github.com/cgrodrigues/raven-charter"
+Changelog = "https://github.com/cgrodrigues/raven-charter/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mandate_pap"]
