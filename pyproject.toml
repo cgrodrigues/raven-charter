@@ -1,6 +1,6 @@
 [project]
 name = "raven-charter"
-version = "0.1.0"
+version = "0.1.1"
 description = "HTTP service around the Lean mandate template generator."
 readme = "README.md"
 license = "Apache-2.0"

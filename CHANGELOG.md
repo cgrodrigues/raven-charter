@@ -6,13 +6,17 @@ the same input is a breaking change.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-27
+
 ### Changed
 
 - The project is now called Raven Charter. The repository, the Python package and, from
-  the next release, the container image are named `raven-charter` instead of
+  this release, the container image are named `raven-charter` instead of
   `raven-mandate-pap`. The `mandate-pap` command, the `mandate_pap` module, the `PAP_*`
   settings and the HTTP API keep their names.
 - The container image uses Python 3.15.
+- Generated templates record generator version 0.1.1, so their `template_hash` differs from
+  that of 0.1.0. Conditions, ranges and effects are the same.
 
 ## [0.1.0] - 2026-12-27
 
@@ -33,5 +37,6 @@ the same input is a breaking change.
 - Proof audit that rejects `sorry` and any non-standard axiom.
 - Continuous integration and security workflows.
 
-[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/cgrodrigues/raven-charter/releases/tag/v0.1.0
