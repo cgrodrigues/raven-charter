@@ -23,20 +23,6 @@ def Expr.argsClosed (names : List String) : List Expr → Bool
   | e :: es => e.closed names && Expr.argsClosed names es
 end
 
-mutual
-/-- The names that an expression binds with `all`. -/
-def Expr.binders : Expr → List String
-  | .lit _ | .var _ => []
-  | .call _ _ args => Expr.argsBinders args
-  | .cmp _ a b | .and a b | .or a b => a.binders ++ b.binders
-  | .not a => a.binders
-  | .all xs x body => x :: (xs.binders ++ body.binders)
-
-def Expr.argsBinders : List Expr → List String
-  | [] => []
-  | e :: es => e.binders ++ Expr.argsBinders es
-end
-
 /-- A violation unless `ok`. -/
 def require (ok : Bool) (code message path : String) : List Violation :=
   if ok then [] else [{ code, message, path }]
@@ -106,6 +92,17 @@ def conform (m : Mandate) (t : Template) : List Violation :=
   checkOrigin m t ++ checkTemplate t ++ checkConditions m t ++ checkNames m t
     ++ checkValues m t ++ checkEffects m t
 
+/-- Functions called on a value, such as `recipient.startsWith("a")`, in what the
+mandate adds. The gate model takes them for connector calls. -/
+def checkMethodCalls (m : Mandate) (t : Template) : List Violation :=
+  let values := t.reservedNames ++ m.extraBindings.map (·.1)
+  let check := fun path (e : Expr) => match e.methodCall? values with
+    | none => []
+    | some x => [{ code := "extra_expression_unsupported", path
+                   message := s!"'{x}' is a value, and calling a function on a value is not supported" }]
+  m.extraBindings.flatMap (check "mandate.extra_bindings" ·.2)
+  ++ m.extraConditions.flatMap (check "mandate.extra_conditions")
+
 /-- The `conform` command: the violations, from its JSON input. -/
 def conformJson (input : Json) : Result (List Violation) := do
   let fs ← Decode.fields "" ["mandate", "template"] input
@@ -115,7 +112,7 @@ def conformJson (input : Json) : Result (List Violation) := do
   let intact := Canonical.render t.toJson == Canonical.render templateJson
   return require intact "template_altered"
       "the template does not match its own hash, or its fields contradict each other" "template"
-    ++ found ++ conform m t
+    ++ found ++ checkMethodCalls m t ++ conform m t
 
 def verdictJson (violations : List Violation) : Json :=
   if violations.isEmpty then Json.mkObj [("verdict", "conformant")]

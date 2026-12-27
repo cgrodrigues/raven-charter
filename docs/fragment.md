@@ -20,7 +20,10 @@ The executable takes an expression as a syntax tree in JSON. Each node is an obj
 
 Integers have 64 bits. A list literal holds literals of one type. Everything else is
 rejected, including arithmetic, string functions, maps, nested lists and the macros
-`exists`, `exists_one`, `map`, `filter` and `has`.
+`exists`, `exists_one`, `map`, `filter` and `has`. A function called on a value, such as
+`x.startsWith("a")`, is a string function and not a connector call.
+
+The [HTTP service](api.md) takes CEL text instead, and turns it into these trees.
 
 ## Semantics
 

@@ -35,6 +35,9 @@ def Policy.decode (path : String) (j : Json) : Result Policy := do
     fail "invalid_label" "a policy must apply to a label other than 'neutral'" s!"{path}.applies_to"
   let var ← Decode.identifier s!"{path}.var" (← Decode.required path "var" fs)
   let require ← Expr.decode s!"{path}.require" (← Decode.required path "require" fs)
+  if let some x := require.methodCall? [var] then
+    fail "unknown_node" s!"'{x}' is a value, and calling a function on a value is not supported"
+      s!"{path}.require"
   return { id, appliesTo, var, require }
 
 def decodePolicies (path : String) (j : Json) : Result (List Policy) := do
