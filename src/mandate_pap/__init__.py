@@ -3,4 +3,4 @@
 
 from importlib.metadata import version
 
-__version__ = version("raven-mandate-pap")
+__version__ = version("raven-charter")

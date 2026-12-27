@@ -572,7 +572,7 @@ wheels = [
 ]
 
 [[package]]
-name = "raven-mandate-pap"
+name = "raven-charter"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

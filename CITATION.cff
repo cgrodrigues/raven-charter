@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use raven-mandate-pap in academic work, please cite it as below."
-title: "raven-mandate-pap: Mandate template generator for agent authorisation"
+message: "If you use Raven Charter in academic work, please cite it as below."
+title: "Raven Charter: Mandate template generator for agent authorisation"
 type: software
 authors:
   - family-names: "Garcês Rodrigues"
     given-names: "Carlos José"
     affiliation: "INESC-ID / Instituto Superior Técnico, Universidade de Lisboa"
-repository-code: "https://github.com/cgrodrigues/raven-mandate-pap"
+repository-code: "https://github.com/cgrodrigues/raven-charter"
 license: Apache-2.0
 version: "0.1.0"
 date-released: "2026-12-27"
