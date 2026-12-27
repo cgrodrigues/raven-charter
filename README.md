@@ -1,10 +1,16 @@
-# raven-mandate-pap
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/raven-charter-wordmark-dark.svg">
+    <img alt="Raven Charter" src="docs/assets/raven-charter-wordmark-light.svg" height="56">
+  </picture>
+</h1>
 
 [![CI](https://github.com/cgrodrigues/raven-mandate-pap/actions/workflows/ci.yml/badge.svg)](https://github.com/cgrodrigues/raven-mandate-pap/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 
-A small, stateless component for the administration side (PAP) of an agent
-authorisation system. It does two things:
+Raven Charter is a small, stateless component for the administration side (PAP) of an
+agent authorisation system. Its repository, package and container image are named
+`raven-mandate-pap`. It does two things:
 
 1. **Generate** the mandate template for a tool from the company policies, written
    in CEL, and the tool's annotated signature.
