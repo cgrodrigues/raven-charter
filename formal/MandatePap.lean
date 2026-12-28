@@ -9,6 +9,7 @@ import MandatePap.Gate
 import MandatePap.Generate
 import MandatePap.Mandate
 import MandatePap.Policy
+import MandatePap.Relational
 import MandatePap.Sha256
 import MandatePap.Signature
 import MandatePap.Template
