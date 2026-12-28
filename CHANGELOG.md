@@ -15,8 +15,10 @@ the same input is a breaking change.
 - Errors `incomplete_policy`, `duplicate_variable` and `duplicate_label`.
 - The gate model refuses a condition with `context` when the call lacks one of its
   arguments. A host's gate must do the same: see `docs/conform.md`.
-- A definition, for review, of what it means for a policy with context to hold. The theorems
-  do not cover these policies yet.
+- A definition of what it means for a policy with context to hold, and theorems that relate
+  the generated conditions to it: `relational_generator_covers`,
+  `relational_generator_sound`, `relational_generator_complete` and
+  `relational_policies_enforced`. The definition has not been reviewed outside the project.
 
 Templates of policies without `with` are unchanged.
 

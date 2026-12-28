@@ -89,7 +89,11 @@ claimed in this complaint":
 A rule that joins two parts with `&&` is better written as two policies: the refusal then
 says which part failed.
 
-The theorems do not cover policies with `with` yet. See [the guarantee](guarantee.md).
+In a condition over several lists, those of the context are outermost:
+`case_ids.all(r, to.all(r_1, crm.is_party(r, r_1)))`. An empty list of recipients then
+cannot hide a `case_ids` that is not a list.
+
+The theorems about these policies are described in [the guarantee](guarantee.md#policies-with-context).
 
 ## Output
 
