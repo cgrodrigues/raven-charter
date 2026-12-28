@@ -72,6 +72,10 @@ one that is optional, and a list in the context must not be empty. Then
 `require` must be true however one value is picked for each variable: the
 argument itself, or any element of a list.
 
+An empty list in the activating argument has no value to pick, so `require` is
+asked of nothing, as for a policy without context. The context is still
+required, because the argument was supplied.
+
 A missing or empty context is stated apart because evaluation does not catch
 it: `a <= 10 || k == 1` is true for a small `a` when `k` is missing, and a
 rule over every element of an empty list is true. An error is not true. -/

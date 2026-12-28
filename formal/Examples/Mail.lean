@@ -144,6 +144,12 @@ example : ¬ recipientOnCase.holds sendMail records
 example : ¬ recipientOnCase.holds sendMail records (Env.empty.set "to" (list [])) :=
   fun h => absurd ((mail_iff _).mp h) (by decide)
 
+/-! With a case, an empty list of recipients passes: there is no address to
+check. This is meant, and is what a policy without context does today. -/
+
+example : recipientOnCase.holds sendMail records (mail [] "K1") :=
+  (mail_iff _).mpr (by decide)
+
 /-! `to` is not optional, so it cannot be left out. -/
 
 example : ¬ recipientOnCase.holds sendMail records
