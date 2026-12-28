@@ -87,7 +87,8 @@ theorem holds_iff {q : RelationalPolicy} {c : Call} (hc : q.context ≠ [])
     have := hq slot hs
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
     rcases this with rfl | rfl | rfl <;> simp [chosen, grantCredit, amount, complaintId, customerId]
-  simp only [RelationalPolicy.holds, hc, ite_false, MandatePap.isTrue]
+  rw [RelationalPolicy.holds_plain hc (by unfold Signature.plain; decide)]
+  simp only [MandatePap.isTrue]
   refine ⟨fun h => h chosen fits, fun h choice hf => ?_⟩
   have same := only_choice hq hf
   have henv : q.env choice c = q.env chosen c := by
@@ -154,7 +155,8 @@ example : ¬ fullAmount.holds grantCreditTwice records
     ((credit "K1" 1500 "ana").set "other_id" (.scalar (.str "K2"))) := by
   intro h
   have hc : fullAmount.context ≠ [] := by decide
-  simp only [RelationalPolicy.holds, hc, ite_false, MandatePap.isTrue] at h
+  rw [RelationalPolicy.holds_plain hc (by unfold Signature.plain; decide)] at h
+  simp only [MandatePap.isTrue] at h
   refine absurd (h (fun x => if x = "a" then amount else secondComplaint) ?_).2 (by decide)
   intro slot hs
   simp only [RelationalPolicy.slots, fullAmount, List.mem_cons, List.not_mem_nil, or_false] at hs
