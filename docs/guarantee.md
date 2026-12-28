@@ -32,7 +32,7 @@ policies of both kinds.
 | `relational_policies_enforced` | If a template was generated from some well-formed policies, a mandate conforms to it, and the gate model approves a call under the mandate, every policy holds for that call, and every policy that the tool activates has a choice of parameters. |
 | `relational_generator_covers` | If generation succeeds, every well-formed policy that the tool activates has a choice of parameters. Without this, a policy that fits no parameter would hold of every call. |
 | `relational_generator_sound` | If the conditions of a generated template hold for a call, every policy holds for it. |
-| `relational_generator_complete` | If a call supplies the required arguments, gives no empty list to a parameter that is not a list, and satisfies every policy, the conditions of the template hold for it. |
+| `relational_generator_complete` | If a call supplies the required arguments, gives no empty list to a context parameter that is not a list, and satisfies every policy, the conditions of the template hold for it. |
 
 What it means for such a policy to hold is the definition `RelationalPolicy.holds`, in
 `formal/MandatePap/Relational.lean`, with examples in `formal/Examples/Refund.lean` and
@@ -47,7 +47,11 @@ outside the project has reviewed it yet.
   gate takes an empty list in the context for a missing argument, without looking at the
   type of the parameter. So a call that gives `[]` to a context parameter that is not a
   list is refused, even if a connector accepts `[]`. Such a call does not fit the
-  signature.
+  signature. The assumption is about the parameters that a policy can read as context,
+  and no others.
+- Completeness is not needed for safety. It shows that the template refuses no call that
+  the policies allow and that meets these assumptions. Policies that contradict each
+  other still refuse every call, as they should.
 - The gate model evaluates `context` as [the gate must](conform.md#what-the-gate-must-do).
   A gate that ignores `context` is outside these theorems.
 

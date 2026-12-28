@@ -630,9 +630,11 @@ theorem generateWith_ok {policies : List RelationalPolicy} {sig : Signature} {m 
 
 /-! ### Headline theorems -/
 
-/-- The call gives no empty list to a parameter that is not a list. -/
-def Signature.noEmptyScalar (sig : Signature) (c : Call) : Prop :=
-  ∀ p ∈ sig.params, p.type.isList = false → c p.name ≠ some (.list [])
+/-- The call gives no empty list to a parameter that is not a list and that a
+policy can read as context. Other parameters are not constrained. -/
+def noEmptyContext (policies : List RelationalPolicy) (sig : Signature) (c : Call) : Prop :=
+  ∀ q ∈ policies, ∀ slot ∈ q.context, ∀ p ∈ sig.params, p.label = slot.2 →
+    p.type.isList = false → c p.name ≠ some (.list [])
 
 /-- If generation succeeds, every well-formed policy that the tool activates
 has a choice of parameters, so `holds` does not hold of it for want of one. -/
@@ -676,13 +678,13 @@ theorem relational_generator_sound {policies : List RelationalPolicy} {sig : Sig
 
 /-- The converse: if a call satisfies every policy, the conditions of the
 generated template hold for it. The call must supply the required arguments,
-as in `generator_complete`, and give no empty list to a parameter that is not
-a list. It shows that soundness does not hold because the conditions refuse
-every call. -/
+as in `generator_complete`, and give no empty list to a context parameter that
+is not a list. So the template refuses no such call that the policies allow,
+and soundness is not due to conditions that refuse every call. -/
 theorem relational_generator_complete {policies : List RelationalPolicy} {sig : Signature}
     {m : Maximums} {t : Template} (h : generateWith policies sig m = .ok t)
     (hwf : ∀ q ∈ policies, q.wellFormed) (s : State) (c : Call) (hcall : sig.completeCall c)
-    (hlists : sig.noEmptyScalar c) (hq : ∀ q ∈ policies, q.holds sig s c) :
+    (hlists : noEmptyContext policies sig c) (hq : ∀ q ∈ policies, q.holds sig s c) :
     t.conditionsHold s c := by
   intro k hk
   obtain ⟨t₀, h₀, hconds, hchecks⟩ := generateWith_ok h
@@ -708,7 +710,7 @@ theorem relational_generator_complete {policies : List RelationalPolicy} {sig : 
     obtain ⟨_, _, hk⟩ := (checkWith_ok (hchecks q hqm hctx) ⟨p, hp, hl.symm⟩).2 p hp hl.symm _ hch
     subst hmain
     exact RelationalPolicy.instantiateWith_complete (hwf q hqm) hf hk s c
-      (fun slot hs hlist => hlists _ (hfits slot hs).1 hlist) (hholds choice hf)
+      (fun slot hs hlist => hlists q hqm slot hs _ (hfits slot hs).1 (hfits slot hs).2 hlist) (hholds choice hf)
 
 /-- The guarantee for policies with context. Any call that the gate approves,
 under a mandate that conforms to the generated template, satisfies every
