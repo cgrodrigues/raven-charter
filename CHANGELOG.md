@@ -6,6 +6,20 @@ the same input is a breaking change.
 
 ## [Unreleased]
 
+### Added
+
+- Policies with context. With `with`, a policy reads other arguments of the same call, such
+  as the complaint that an amount belongs to. The generator gives one condition for each
+  combination of parameters with the right labels, and each condition lists the other
+  parameters it reads in `context`. Optional parameters and lists are supported.
+- Errors `incomplete_policy`, `duplicate_variable` and `duplicate_label`.
+- The gate model refuses a condition with `context` when the call lacks one of its
+  arguments. A host's gate must do the same: see `docs/conform.md`.
+- A definition, for review, of what it means for a policy with context to hold. The theorems
+  do not cover these policies yet.
+
+Templates of policies without `with` are unchanged.
+
 ## [0.1.1] - 2026-12-27
 
 ### Changed

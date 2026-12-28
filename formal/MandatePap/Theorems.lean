@@ -31,7 +31,12 @@ def Policy.holds (q : Policy) (p : Param) (s : State) (c : Call) : Prop :=
     | .list _, .scalar _ => False
 
 def Condition.holds (k : Condition) (s : State) (c : Call) : Prop :=
-  (k.optional = true ∧ c k.param = none) ∨ isTrue (eval s c k.expr)
+  (k.optional = true ∧ c k.param = none) ∨ (k.ready c = true ∧ isTrue (eval s c k.expr))
+
+/-- A condition without context asks nothing before its expression. -/
+theorem Condition.holds_plain {k : Condition} (h : k.context = []) (s : State) (c : Call) :
+    k.holds s c ↔ (k.optional = true ∧ c k.param = none) ∨ isTrue (eval s c k.expr) := by
+  simp [Condition.holds, Condition.ready, h]
 
 def Template.conditionsHold (t : Template) (s : State) (c : Call) : Prop :=
   ∀ k ∈ t.conditions, k.holds s c
@@ -75,7 +80,8 @@ theorem instantiate_exact {reserved : List String} {p : Param} {q : Policy} {pat
     {v : Value} (hc : c p.name = some v) :
     (instantiate reserved p q).holds s c ↔ q.holds p s c := by
   have hp' : p.name ∈ reserved ++ q.require.namespaces := List.mem_append_left _ hp
-  unfold Condition.holds Policy.holds instantiate
+  rw [Condition.holds_plain rfl]
+  unfold Policy.holds instantiate
   cases ht : p.type with
   | scalar _ =>
     simp only [hc, reduceCtorEq, and_false, false_or]
@@ -99,7 +105,8 @@ theorem instantiate_sound {reserved : List String} {p : Param} {q : Policy} {pat
   | some v => exact (instantiate_exact hp hk s c hc).mp h
   | none =>
     have hp' : p.name ∈ reserved ++ q.require.namespaces := List.mem_append_left _ hp
-    unfold Condition.holds instantiate at h
+    rw [Condition.holds_plain rfl] at h
+    unfold instantiate at h
     simp only [Policy.holds, hc]
     cases h with
     | inl h => exact .inl h.1

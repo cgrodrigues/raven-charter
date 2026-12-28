@@ -36,9 +36,22 @@ def bindAll (s : State) (env : Env) : List (String × Expr) → Option Env
 def evalsToTrue (s : State) (env : Env) (e : Expr) : Bool :=
   decide (eval s env e = .bool true)
 
+/-- The call has the argument, and it is not an empty list. -/
+def supplied (c : Call) (x : String) : Bool :=
+  match c x with
+  | none | some (.list []) => false
+  | some _ => true
+
+/-- What a condition with context needs before its expression is evaluated: the
+argument of its parameter and a supplied argument for each of the others.
+Evaluation alone does not catch a missing one: `a <= 10 || k == 1` is true for
+a small `a` when `k` is missing. -/
+def Condition.ready (k : Condition) (c : Call) : Bool :=
+  k.context.isEmpty || ((c k.param).isSome && k.context.all (supplied c))
+
 /-- An optional argument that is missing passes. -/
 def Condition.passes (k : Condition) (s : State) (c : Call) (env : Env) : Bool :=
-  (k.optional && (c k.param).isNone) || evalsToTrue s env k.expr
+  (k.optional && (c k.param).isNone) || (k.ready c && evalsToTrue s env k.expr)
 
 def withinItems (c : Call) : String × Int → Bool
   | (p, n) =>

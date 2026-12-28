@@ -1,0 +1,63 @@
+{
+  "policies": [
+    {
+      "id": "mail-recipient-on-case",
+      "applies_to": "address",
+      "var": "x",
+      "with": {
+        "k": "case"
+      },
+      "require": {
+        "call": {
+          "ns": "crm",
+          "fn": "is_party",
+          "args": [
+            {
+              "var": "k"
+            },
+            {
+              "var": "x"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "signature": {
+    "tool": "send_digest",
+    "params": [
+      {
+        "name": "subject",
+        "type": "string",
+        "label": "neutral"
+      },
+      {
+        "name": "to",
+        "type": "list<string>",
+        "label": "address"
+      },
+      {
+        "name": "cc",
+        "type": "list<string>",
+        "label": "address",
+        "optional": true
+      },
+      {
+        "name": "bcc",
+        "type": "list<string>",
+        "label": "address",
+        "optional": true
+      },
+      {
+        "name": "case_ids",
+        "type": "list<string>",
+        "label": "case"
+      }
+    ]
+  },
+  "maximums": {
+    "max_uses": 50,
+    "max_validity_seconds": 7200,
+    "max_items": 20
+  }
+}

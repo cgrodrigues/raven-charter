@@ -1,0 +1,138 @@
+{
+  "policies": [
+    {
+      "id": "refund-customer-is-owner",
+      "applies_to": "credit_amount",
+      "var": "a",
+      "with": {
+        "c": "customer",
+        "k": "complaint"
+      },
+      "require": {
+        "op": "==",
+        "args": [
+          {
+            "var": "c"
+          },
+          {
+            "call": {
+              "ns": "crm",
+              "fn": "complaint_owner",
+              "args": [
+                {
+                  "var": "k"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "refund-within-disputed",
+      "applies_to": "credit_amount",
+      "var": "a",
+      "with": {
+        "k": "complaint"
+      },
+      "require": {
+        "op": "<=",
+        "args": [
+          {
+            "var": "a"
+          },
+          {
+            "call": {
+              "ns": "billing",
+              "fn": "disputed_amount",
+              "args": [
+                {
+                  "call": {
+                    "ns": "crm",
+                    "fn": "complaint_owner",
+                    "args": [
+                      {
+                        "var": "k"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "var": "k"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "refund-full-amount",
+      "applies_to": "credit_amount",
+      "var": "a",
+      "with": {
+        "k": "complaint"
+      },
+      "require": {
+        "op": "==",
+        "args": [
+          {
+            "var": "a"
+          },
+          {
+            "call": {
+              "ns": "crm",
+              "fn": "claimed_amount",
+              "args": [
+                {
+                  "var": "k"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "refund-positive",
+      "applies_to": "credit_amount",
+      "var": "a",
+      "require": {
+        "op": ">",
+        "args": [
+          {
+            "var": "a"
+          },
+          {
+            "int": 0
+          }
+        ]
+      }
+    }
+  ],
+  "signature": {
+    "tool": "grant_credit",
+    "params": [
+      {
+        "name": "complaint_id",
+        "type": "string",
+        "label": "complaint"
+      },
+      {
+        "name": "amount",
+        "type": "int",
+        "label": "credit_amount"
+      },
+      {
+        "name": "customer_id",
+        "type": "string",
+        "label": "customer"
+      }
+    ]
+  },
+  "maximums": {
+    "max_uses": 50,
+    "max_validity_seconds": 7200,
+    "max_items": 20
+  }
+}

@@ -190,3 +190,156 @@ def test_missing_section(generate: Command, missing: str) -> None:
 @pytest.mark.parametrize("raw", [b"", b"{", b'"\xff"'])
 def test_invalid_json(generate: Command, raw: bytes) -> None:
     assert error(generate, raw)[0] == "invalid_json"
+
+
+# Policies with context: `with` names other parameters of the same call.
+
+
+def conditions(generate: Command, payload: Any) -> list[tuple[str, str, list[str], str]]:
+    return [
+        (c["policy"], c["param"], c.get("context", []), c["cel"])
+        for c in template(generate, payload)["generated_conditions"]
+    ]
+
+
+def test_a_policy_with_context_reads_the_parameters_with_its_labels(generate: Command) -> None:
+    assert conditions(generate, load("grant_credit")) == [
+        ("refund-positive", "amount", [], "amount > 0"),
+        (
+            "refund-customer-is-owner",
+            "amount",
+            ["customer_id", "complaint_id"],
+            "customer_id == crm.complaint_owner(complaint_id)",
+        ),
+        (
+            "refund-full-amount",
+            "amount",
+            ["complaint_id"],
+            "amount == crm.claimed_amount(complaint_id)",
+        ),
+        (
+            "refund-within-disputed",
+            "amount",
+            ["complaint_id"],
+            "amount <= billing.disputed_amount(crm.complaint_owner(complaint_id), complaint_id)",
+        ),
+    ]
+
+
+def test_a_variable_may_have_the_name_of_another_parameter(generate: Command) -> None:
+    payload = load("grant_credit")
+    payload["policies"] = [
+        {
+            "id": "swapped",
+            "applies_to": "credit_amount",
+            "var": "complaint_id",
+            "with": {"amount": "complaint"},
+            "require": {
+                "op": "==",
+                "args": [
+                    {"var": "complaint_id"},
+                    {"call": {"ns": "crm", "fn": "claimed_amount", "args": [{"var": "amount"}]}},
+                ],
+            },
+        }
+    ]
+    assert conditions(generate, payload) == [
+        ("swapped", "amount", ["complaint_id"], "amount == crm.claimed_amount(complaint_id)")
+    ]
+
+
+def test_two_parameters_with_one_label_give_a_condition_each(generate: Command) -> None:
+    payload = load("grant_credit")
+    payload["policies"] = [p for p in payload["policies"] if p["id"] == "refund-full-amount"]
+    payload["signature"]["params"].append(
+        {"name": "other_id", "type": "string", "label": "complaint"}
+    )
+    assert conditions(generate, payload) == [
+        (
+            "refund-full-amount",
+            "amount",
+            ["complaint_id"],
+            "amount == crm.claimed_amount(complaint_id)",
+        ),
+        ("refund-full-amount", "amount", ["other_id"], "amount == crm.claimed_amount(other_id)"),
+    ]
+
+
+def test_lists_are_lifted_and_an_optional_parameter_is_marked(generate: Command) -> None:
+    body = template(generate, load("send_digest"))
+    assert [
+        (c["param"], c.get("optional", False), c["cel"]) for c in body["generated_conditions"]
+    ] == [
+        ("to", False, "to.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
+        ("cc", True, "cc.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
+        ("bcc", True, "bcc.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
+    ]
+    assert sorted(body["ranges"]["max_items"]) == ["bcc", "case_ids", "cc", "to"]
+
+
+def test_a_tool_with_only_the_context_label_is_not_affected(generate: Command) -> None:
+    payload = load("grant_credit")
+    payload["signature"] = {
+        "tool": "close_complaint",
+        "params": [{"name": "complaint_id", "type": "string", "label": "complaint"}],
+    }
+    body = template(generate, payload)
+    assert body["generated_conditions"] == []
+    assert body["unconstrained"] is True
+
+
+def test_policies_without_context_keep_their_template(generate: Command) -> None:
+    """Adding `with: {}` changes nothing, and neither does the new decoder."""
+    payload = load("update_scheduled_transaction")
+    before = generate(payload)
+    for policy in payload["policies"]:
+        policy["with"] = {}
+    assert generate(payload) == before
+
+
+def test_the_order_of_policies_with_context_does_not_matter(generate: Command) -> None:
+    payload = load("grant_credit")
+    before = generate(payload)
+    payload["policies"].reverse()
+    assert generate(payload) == before
+
+
+OWNER = 0  # refund-customer-is-owner, with {c: customer, k: complaint}
+FULL = 2  # refund-full-amount, with {k: complaint}
+
+
+@pytest.mark.parametrize(
+    ("at", "value", "code"),
+    [
+        # The tool has the amount, but not what the policy needs to know about it.
+        ("signature.params.0.label", "neutral", "incomplete_policy"),
+        ("signature.params.2.label", "neutral", "incomplete_policy"),
+        (f"policies.{FULL}.with", {"a": "complaint"}, "duplicate_variable"),
+        (f"policies.{FULL}.with", {"k": "credit_amount"}, "duplicate_label"),
+        (f"policies.{OWNER}.with", {"c": "complaint", "k": "complaint"}, "duplicate_label"),
+        (f"policies.{FULL}.with", {"k": "neutral"}, "invalid_label"),
+        (f"policies.{FULL}.with", {"k": ""}, "invalid_label"),
+        (f"policies.{FULL}.with", {"in": "complaint"}, "invalid_name"),
+        (f"policies.{FULL}.with", ["k"], "invalid_input"),
+        (f"policies.{FULL}.with", {"k": 1}, "invalid_input"),
+        (f"policies.{FULL}.with", {}, "unbound_variable"),
+        # `a` is an integer and `k` a string.
+        (
+            f"policies.{FULL}.require",
+            {"op": "==", "args": [{"var": "a"}, {"var": "k"}]},
+            "type_mismatch",
+        ),
+        (f"policies.{FULL}.require", {"var": "k"}, "type_mismatch"),
+        ("signature.params.0.name", "crm", "name_clash"),
+    ],
+)
+def test_errors_with_context(generate: Command, at: str, value: Any, code: str) -> None:
+    payload = load("grant_credit")
+    *parents, last = at.split(".")
+    target = payload
+    for key in parents:
+        target = target[int(key)] if isinstance(target, list) else target[key]
+    target[last] = value
+    found, path = error(generate, payload)
+    assert found == code
+    assert path

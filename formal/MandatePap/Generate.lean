@@ -123,12 +123,121 @@ def generate (policies : List Policy) (sig : Signature) (maximums : Maximums) :
       Canonical.digest (Json.arr ((sortPolicies policies).map Policy.toJson).toArray)
     signatureHash := Canonical.digest sig.toJson }
 
+/-! ### Policies with context -/
+
+/-- The parameters of the tool with a label. -/
+def labelled (sig : Signature) (label : String) : List Param :=
+  sig.params.filter (·.label == label)
+
+/-- Every way of giving each variable a parameter with its label. -/
+def assignments (sig : Signature) : List (String × String) → List (List (String × Param))
+  | [] => [[]]
+  | (x, label) :: rest =>
+    (labelled sig label).flatMap fun p => (assignments sig rest).map ((x, p) :: ·)
+
+/-- How each variable is written in the condition: the name of its parameter,
+or a new name bound to each element if the parameter is a list. The result has
+the names bound, the renaming, and each list with the name bound to it, the
+outermost first. -/
+def bindLists (avoid : List String) :
+    List (String × Param) → List String × List (String × String) × List (String × String)
+  | [] => ([], [], [])
+  | (x, p) :: rest =>
+    if p.type.isList then
+      let r := fresh avoid "r"
+      let (bound, ren, lists) := bindLists (r :: avoid) rest
+      (r :: bound, (x, r) :: ren, (p.name, r) :: lists)
+    else
+      let (bound, ren, lists) := bindLists avoid rest
+      (bound, (x, p.name) :: ren, lists)
+
+/-- A policy with context as a condition, for one parameter that activates it
+and one choice of parameters for its context. A list is lifted over its
+elements, so two lists give every pair. -/
+def instantiateWith (reserved : List String) (q : RelationalPolicy) (p : Param)
+    (context : List (String × Param)) : Condition :=
+  let avoid := reserved ++ q.require.namespaces
+  let (bound, ren, lists) := bindLists avoid ((q.var, p) :: context)
+  let body := q.require.rename (bound ++ avoid) ren
+  { policy := q.id, param := p.name, optional := p.optional
+    expr := lists.foldr (fun (list, r) e => .all (.var list) r e) body
+    context := context.map (·.2.name) }
+
+/-- The conditions of a policy with context, for one parameter that activates it. -/
+def conditionsWith (reserved : List String) (sig : Signature) (q : RelationalPolicy)
+    (p : Param) : List Condition :=
+  (assignments sig q.context).map (instantiateWith reserved q p)
+
+/-- Check a policy with context against the tool. A tool without the label that
+the policy applies to does not activate it, and nothing is asked. -/
+def checkWith (reserved : List String) (sig : Signature) (q : RelationalPolicy) :
+    Result Unit := do
+  if (labelled sig q.appliesTo).isEmpty then return
+  for (_, label) in q.context do
+    if (labelled sig label).isEmpty then
+      fail "incomplete_policy"
+        s!"policy '{q.id}' applies to tool '{sig.tool}', which has no parameter labelled '{label}'"
+        "signature.params"
+  if let some ns := q.require.namespaces.find? reserved.contains then
+    fail "name_clash" s!"parameter '{ns}' has the name of a connector that policy '{q.id}' calls"
+      "signature.params"
+  for (p, i) in sig.params.zipIdx do
+    if p.label == q.appliesTo then
+      for context in assignments sig q.context do
+        let chosen := (q.var, p) :: context
+        let kinds := chosen.map fun (x, p) => match p.type with
+          | .scalar t | .list t => (x, Kind.scalar t)
+        let path := s!"signature.params[{i}]"
+        let check := do
+          let kind ← inferKind path kinds q.require
+          if (Kind.scalar .bool).compatible kind then pure ()
+          else fail "type_mismatch" s!"expected bool, found {kind.describe}" path
+        match check with
+        | .ok () => pure ()
+        | .error e =>
+          let names := ", ".intercalate (chosen.map fun (_, p) => s!"'{p.name}' ({p.type.name})")
+          throw { e with message := s!"policy '{q.id}' on parameters {names}: {e.message}" }
+
+/-- Generate a template from policies that may have context.
+
+Without any such policy, this is `generate`, which the theorems are about. The
+conditions of the policies with context come after the others. No theorem
+covers them yet. -/
+def generateWith (policies : List RelationalPolicy) (sig : Signature) (maximums : Maximums) :
+    Result Template := do
+  let t ← generate ((policies.filter (·.context.isEmpty)).map (·.toPolicy)) sig maximums
+  let withContext := RelationalPolicy.sort (policies.filter (!·.context.isEmpty))
+  if withContext.isEmpty then return t
+  let reserved := sig.params.map (·.name)
+  withContext.forM (checkWith reserved sig)
+  let active := withContext.filter fun q => !(labelled sig q.appliesTo).isEmpty
+  let reads := fun (p : Param) => active.any fun q => q.slots.any (·.2 == p.label)
+  return { t with
+    conditions := t.conditions ++ sig.params.flatMap fun p =>
+      (withContext.filter (·.appliesTo == p.label)).flatMap (conditionsWith reserved sig · p)
+    boundedLists := t.boundedLists ++ (sig.params.filter fun p =>
+      p.type.isList && reads p && !t.boundedLists.contains p.name).map (·.name)
+    policySetHash := Canonical.digest
+      (Json.arr ((RelationalPolicy.sort policies).map RelationalPolicy.toJson).toArray) }
+
+/-- Policies without context give the template that `generate` gives. -/
+theorem generateWith_plain {policies : List RelationalPolicy}
+    (h : ∀ q ∈ policies, q.context = []) (sig : Signature) (maximums : Maximums) :
+    generateWith policies sig maximums = generate (policies.map (·.toPolicy)) sig maximums := by
+  have all : policies.filter (·.context.isEmpty) = policies :=
+    List.filter_eq_self.mpr fun q hq => by simp [h q hq]
+  have none : policies.filter (!·.context.isEmpty) = [] :=
+    List.filter_eq_nil_iff.mpr fun q hq => by simp [h q hq]
+  simp only [generateWith, all, none, RelationalPolicy.sort, List.mergeSort_nil, List.isEmpty_nil,
+    ite_true]
+  cases generate (policies.map (·.toPolicy)) sig maximums <;> rfl
+
 /-- The `generate` command, from its JSON input to its JSON output. -/
 def generateJson (input : Json) : Result Json := do
   let fs ← Decode.fields "" ["policies", "signature", "maximums"] input
   let policies ← decodePolicies "policies" (← Decode.required "" "policies" fs)
   let sig ← Signature.decode "signature" (← Decode.required "" "signature" fs)
   let maximums ← Maximums.decode "maximums" (← Decode.required "" "maximums" fs)
-  return (← generate policies sig maximums).toJson
+  return (← generateWith policies sig maximums).toJson
 
 end MandatePap

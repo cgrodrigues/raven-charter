@@ -3,8 +3,8 @@ import MandatePap.Theorems
 
 /-!
 What it means for a policy over several arguments to hold. This is a
-specification for review: the generator does not accept these policies yet,
-and no theorem about them is claimed here.
+specification for review. The generator accepts these policies, in
+`generateWith`, but no theorem relates its conditions to this definition yet.
 
 A policy is activated by the label it applies to, and may need the values of
 other parameters as context:
@@ -31,16 +31,7 @@ def Param.elements (p : Param) : Value → Option (List Value)
 def Signature.plain (sig : Signature) : Prop :=
   ∀ p ∈ sig.params, p.optional = false ∧ p.type.isList = false
 
-structure RelationalPolicy extends Policy where
-  /-- The other variables of `require`, each with the label it needs. -/
-  context : List (String × String) := []
-  deriving Repr, BEq
-
 namespace RelationalPolicy
-
-/-- Every variable of the policy with its label, the activating one first. -/
-def slots (q : RelationalPolicy) : List (String × String) :=
-  (q.var, q.appliesTo) :: q.context
 
 /-- The choice gives each variable a parameter of the tool with its label. -/
 def fits (q : RelationalPolicy) (sig : Signature) (choice : String → Param) : Prop :=

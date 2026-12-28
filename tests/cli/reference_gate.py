@@ -87,6 +87,10 @@ def evaluate(expr: Any, env: dict[str, Any], state: State) -> Any:
     raise AssertionError(expr)
 
 
+def supplied(call: dict[str, Any], name: str) -> bool:
+    return name in call and call[name] != []
+
+
 def gate(mandate: Any, usage: Any, call: dict[str, Any], state: State) -> str:
     values = mandate["values"]
     if not 0 <= usage["age"] < values["validity_seconds"]:
@@ -108,6 +112,11 @@ def gate(mandate: Any, usage: Any, call: dict[str, Any], state: State) -> str:
     for condition in mandate["generated_conditions"]:
         if condition.get("optional") and condition["param"] not in call:
             continue
+        context = condition.get("context", [])
+        if context and not (
+            condition["param"] in call and all(supplied(call, name) for name in context)
+        ):
+            return "condition_failed"
         if attempt(condition["expr"], env, state) is not True:
             return "condition_failed"
     for extra in mandate.get("extra_conditions", []):

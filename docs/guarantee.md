@@ -18,6 +18,18 @@ generated again.
 | `add_preserves` | If a template's conditions and some extra conditions all hold for a call, the template's conditions hold. |
 | `generator_complete` | If a call supplies the required arguments and satisfies every applicable policy, the conditions of the template hold for it. |
 
+## Policies with context are not covered yet
+
+The theorems above are about policies without `with`. For those, the generator gives the
+template it always gave: this is the theorem `generateWith_plain`.
+
+The generator also accepts [policies with context](fragment.md#policies-with-context), and
+the gate model knows their conditions, but no theorem says that those conditions enforce
+those policies. What it would mean for such a policy to hold is defined in
+`formal/MandatePap/Relational.lean`, with examples in `formal/Examples/Refund.lean` and
+`formal/Examples/Mail.lean`. That definition is under review, and the proofs follow it.
+Until then, these policies are tested and not proved.
+
 ## What "a policy holds" means
 
 This is the definition `Policy.holds`, and the theorems are only as good as it is.
