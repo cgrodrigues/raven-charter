@@ -50,8 +50,7 @@ are supplied and `require` is true of them. A missing argument is stated apart
 because evaluation does not catch it: `a <= 10 || k == 1` is true for a small
 `a` when `k` is missing. An error is not true.
 
-If no parameter has a label that the context needs, no choice fits and the
-policy holds of every call. `covers` rules that out. -/
+If no choice fits, the policy holds of every call. `covers` rules that out. -/
 def holds (q : RelationalPolicy) (sig : Signature) (s : State) (c : Call) : Prop :=
   if q.context = [] then
     ∀ p ∈ sig.params, p.label = q.appliesTo → q.toPolicy.holds p s c
@@ -60,12 +59,56 @@ def holds (q : RelationalPolicy) (sig : Signature) (s : State) (c : Call) : Prop
       (∀ slot ∈ q.slots, (c (choice slot.1).name).isSome) ∧
       isTrue (eval s (q.env choice c) q.require)
 
-/-- If the tool activates the policy, it has a parameter for every label of the
-context. Generation must fail otherwise, with `incomplete_policy`. The main
-theorem is to conclude both `covers` and `holds`. -/
+/-- If the tool activates the policy, some choice of parameters fits, so
+`holds` checks at least one. Generation must fail otherwise. The main theorem
+is to conclude both `covers` and `holds`. -/
 def covers (q : RelationalPolicy) (sig : Signature) : Prop :=
-  (∃ p ∈ sig.params, p.label = q.appliesTo) →
-    ∀ slot ∈ q.context, ∃ p ∈ sig.params, p.label = slot.2
+  (∃ p ∈ sig.params, p.label = q.appliesTo) → ∃ choice, q.fits sig choice
+
+/-- The variables have different names, and different labels. A name with two
+labels fits no parameter. Two names with one label could both stand for the
+same parameter. The generator is to refuse a policy that is not well formed. -/
+def wellFormed (q : RelationalPolicy) : Prop :=
+  (q.slots.map (·.1)).Nodup ∧ (q.slots.map (·.2)).Nodup
+
+private theorem slot_unique {l : List (String × String)} (h : (l.map (·.1)).Nodup) :
+    ∀ a ∈ l, ∀ b ∈ l, a.1 = b.1 → a = b := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at h
+    intro a ha b hb e
+    rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+    · rfl
+    · exact absurd e.symm (h.1 b hb')
+    · exact absurd e (h.1 a ha')
+    · exact ih h.2 a ha' b hb' e
+
+/-- For a well-formed policy, `covers` is what a generator can check: the tool
+has a parameter for every label of the context. -/
+theorem covers_iff {q : RelationalPolicy} (hq : q.wellFormed) (sig : Signature) :
+    q.covers sig ↔ ((∃ p ∈ sig.params, p.label = q.appliesTo) →
+      ∀ slot ∈ q.context, ∃ p ∈ sig.params, p.label = slot.2) := by
+  constructor
+  · intro h ha slot hs
+    obtain ⟨choice, hc⟩ := h ha
+    exact ⟨choice slot.1, hc slot (List.mem_cons_of_mem _ hs)⟩
+  · intro h ha
+    have all : ∀ slot ∈ q.slots, ∃ p ∈ sig.params, p.label = slot.2 := by
+      intro slot hs
+      rcases List.mem_cons.mp hs with rfl | hs
+      · exact ha
+      · exact h ha slot hs
+    have pick : ∀ x, ∃ p : Param, ∀ slot ∈ q.slots, slot.1 = x →
+        p ∈ sig.params ∧ p.label = slot.2 := by
+      intro x
+      by_cases hx : ∃ slot ∈ q.slots, slot.1 = x
+      · obtain ⟨slot, hs, rfl⟩ := hx
+        obtain ⟨p, hp⟩ := all slot hs
+        exact ⟨p, fun other ho e => slot_unique hq.1 other ho slot hs e ▸ hp⟩
+      · obtain ⟨p, _⟩ := ha
+        exact ⟨p, fun slot hs e => absurd ⟨slot, hs, e⟩ hx⟩
+    exact ⟨fun x => (pick x).choose, fun slot hs => (pick slot.1).choose_spec slot hs rfl⟩
 
 /-- A policy without context means what it means today. -/
 theorem holds_without_context {q : RelationalPolicy} (h : q.context = []) (sig : Signature)

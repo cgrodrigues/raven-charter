@@ -172,12 +172,16 @@ def grantBonus : Signature where
   tool := "grant_bonus"
   params := [amount]
 
+example : fullAmount.wellFormed ∧ customerIsOwner.wellFormed ∧ withinDisputed.wellFormed := by
+  unfold RelationalPolicy.wellFormed; decide
 example : fullAmount.covers grantCredit := by
-  simp [RelationalPolicy.covers, fullAmount, grantCredit, amount, complaintId, customerId]
+  rw [RelationalPolicy.covers_iff (by unfold RelationalPolicy.wellFormed; decide)]
+  simp [fullAmount, grantCredit, amount, complaintId, customerId]
 example : fullAmount.covers closeComplaint := by
   simp [RelationalPolicy.covers, fullAmount, closeComplaint, complaintId]
 example : ¬ fullAmount.covers grantBonus := by
-  simp [RelationalPolicy.covers, fullAmount, grantBonus, amount]
+  rw [RelationalPolicy.covers_iff (by unfold RelationalPolicy.wellFormed; decide)]
+  simp [fullAmount, grantBonus, amount]
 example (c : Call) : fullAmount.holds grantBonus records c := by
   have hc : fullAmount.context ≠ [] := by decide
   simp only [RelationalPolicy.holds, hc, ite_false]
@@ -185,5 +189,31 @@ example (c : Call) : fullAmount.holds grantBonus records c := by
   obtain ⟨hm, hl⟩ := hf ("k", "complaint") (by decide)
   simp only [grantBonus, List.mem_cons, List.not_mem_nil, or_false] at hm
   simp [hm, amount] at hl
+
+/-! One name with two labels. The tool has both labels, but no parameter has
+both, so no choice fits and the policy would hold of any call. It is not
+covered, and it is not well formed. -/
+
+def nameUsedTwice : RelationalPolicy where
+  id := "name-used-twice"
+  appliesTo := "credit_amount"
+  var := "a"
+  context := [("a", "complaint")]
+  require := .lit (.scalar (.bool false))
+
+theorem nothing_fits (choice : String → Param) : ¬ nameUsedTwice.fits grantCredit choice := by
+  intro hf
+  have h₁ := (hf ("a", "credit_amount") (by decide)).2
+  have h₂ := (hf ("a", "complaint") (by decide)).2
+  simp [h₁] at h₂
+
+example (c : Call) : nameUsedTwice.holds grantCredit records c := by
+  have hc : nameUsedTwice.context ≠ [] := by decide
+  simp only [RelationalPolicy.holds, hc, ite_false]
+  exact fun choice hf => absurd hf (nothing_fits choice)
+example : ¬ nameUsedTwice.covers grantCredit := fun h =>
+  (h ⟨amount, by simp [grantCredit], rfl⟩).elim nothing_fits
+example : ¬ nameUsedTwice.wellFormed := by
+  unfold RelationalPolicy.wellFormed; decide
 
 end Examples.Refund
