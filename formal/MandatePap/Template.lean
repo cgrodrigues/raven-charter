@@ -32,6 +32,9 @@ structure Condition where
   /-- The condition applies only when the call supplies the parameter. -/
   optional : Bool
   expr : Expr
+  /-- The other parameters that `expr` reads, for a policy with context. The
+  call must supply `param` and each of them, and none may be an empty list. -/
+  context : List String := []
   deriving Repr, DecidableEq
 
 structure Template where
@@ -51,7 +54,9 @@ structure Template where
 def Condition.toJson (c : Condition) : Json :=
   Json.mkObj <| [("policy", Json.str c.policy), ("param", c.param), ("cel", c.expr.toCel),
     ("expr", c.expr.toJson)]
-    ++ if c.optional then [("optional", Json.bool true)] else []
+    ++ (if c.optional then [("optional", Json.bool true)] else [])
+    ++ if c.context.isEmpty then [] else
+      [("context", Json.arr (c.context.map Json.str).toArray)]
 
 private def range (max : Int) : Json := Json.arr #[(1 : Int), max]
 
@@ -82,7 +87,7 @@ def Template.toJson (t : Template) : Json :=
 /-! ### Decoding -/
 
 def Condition.decode (path : String) (j : Json) : Result Condition := do
-  let fs ← Decode.fields path ["policy", "param", "cel", "expr", "optional"] j
+  let fs ← Decode.fields path ["policy", "param", "cel", "expr", "optional", "context"] j
   let _ ← Decode.string s!"{path}.cel" (← Decode.required path "cel" fs)
   return {
     policy := ← Decode.string s!"{path}.policy" (← Decode.required path "policy" fs)
@@ -90,7 +95,10 @@ def Condition.decode (path : String) (j : Json) : Result Condition := do
     optional := ← match fs.lookup "optional" with
       | none => pure false
       | some b => Decode.bool s!"{path}.optional" b
-    expr := ← Expr.decode s!"{path}.expr" (← Decode.required path "expr" fs) }
+    expr := ← Expr.decode s!"{path}.expr" (← Decode.required path "expr" fs)
+    context := ← match fs.lookup "context" with
+      | none => pure []
+      | some l => Decode.list s!"{path}.context" Decode.string l }
 
 private def decodeMax (path : String) (j : Json) : Result Int := do
   match ← Decode.list path Decode.int64 j with

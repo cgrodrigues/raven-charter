@@ -31,6 +31,11 @@ CEL = {
     "known-destination": "bank.count_sent_to(x) > 0",
     "small-amounts": "x < 10",
     "known-address": "directory.is_known(x)",
+    "refund-customer-is-owner": "c == crm.complaint_owner(k)",
+    "refund-within-disputed": "a <= billing.disputed_amount(crm.complaint_owner(k), k)",
+    "refund-full-amount": "a == crm.claimed_amount(k)",
+    "refund-positive": "a > 0",
+    "mail-recipient-on-case": "crm.is_party(k, x)",
 }
 
 

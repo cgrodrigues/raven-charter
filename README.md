@@ -54,7 +54,7 @@ The tool `update_scheduled_transaction` labels its `recipient` parameter
 ```bash
 export PAP_AUTH_TOKEN="$(openssl rand -hex 32)"
 docker run -d --name mandate-pap --read-only --cap-drop ALL -p 127.0.0.1:8080:8080 \
-  -e PAP_HOST=0.0.0.0 -e PAP_AUTH_TOKEN ghcr.io/cgrodrigues/raven-charter:0.1.1
+  -e PAP_HOST=0.0.0.0 -e PAP_AUTH_TOKEN ghcr.io/cgrodrigues/raven-charter:0.2.0
 
 curl -H "Authorization: Bearer $PAP_AUTH_TOKEN" \
   http://127.0.0.1:8080/v1/templates:generate --data-binary @- <<'JSON'
@@ -107,15 +107,15 @@ Images are signed by the release workflow, without a long-lived key. Verify the 
 then deploy by digest and not by tag:
 
 ```bash
-cosign verify ghcr.io/cgrodrigues/raven-charter:0.1.1 \
+cosign verify ghcr.io/cgrodrigues/raven-charter:0.2.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/cgrodrigues/raven-charter/.github/workflows/release.yml@refs/tags/v0.1.1
+  --certificate-identity https://github.com/cgrodrigues/raven-charter/.github/workflows/release.yml@refs/tags/v0.2.0
 ```
 
 `gh attestation verify` checks the provenance of the image and of the downloaded archive:
 
 ```bash
-gh attestation verify oci://ghcr.io/cgrodrigues/raven-charter:0.1.1 --repo cgrodrigues/raven-charter
+gh attestation verify oci://ghcr.io/cgrodrigues/raven-charter:0.2.0 --repo cgrodrigues/raven-charter
 ```
 
 Version 0.1.0 was released under the project's earlier name. To run or verify it, use

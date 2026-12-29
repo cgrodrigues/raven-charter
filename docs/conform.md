@@ -57,8 +57,17 @@ them to say something about a real gate, it must refuse a call unless all of the
 3. Every argument with a ceiling is an integer no higher than it, or is missing.
 4. Every extra binding has a value. They are evaluated in order.
 5. Every generated condition is true. One with `"optional": true` is skipped if the call
-   does not supply its parameter.
+   does not supply its parameter. Otherwise, one with `context` is refused, before its
+   expression is evaluated, unless the call supplies its parameter and every parameter in
+   `context`, and none of those in `context` is an empty list. The expression alone does
+   not catch a missing argument: `amount <= 1000 || complaint_id == "K1"` is true for a
+   small amount when there is no complaint.
 6. Every extra condition is true.
+
+A gate must know the fragment version of the template, `provenance.fragment_version`,
+and refuse a mandate whose template has a version it does not know. Version `1` added
+`context`: a gate written for version `0` would skip that check and approve calls that
+leave the context out.
 
 An error or an exception during evaluation is a refusal. The gate must also check what the
 model takes for granted: the mandate's signature, and that it is for this agent and tool.

@@ -28,9 +28,66 @@ KNOWN = [
 ]
 
 
+# Ana claims 1500 on K1, all of it in dispute. Rui claims 2000 on K2, 800 in dispute.
+CLAIMS = [
+    answer("crm", "complaint_owner", ["K1"], "ana"),
+    answer("crm", "complaint_owner", ["K2"], "rui"),
+    answer("crm", "claimed_amount", ["K1"], 1500),
+    answer("crm", "claimed_amount", ["K2"], 2000),
+    answer("billing", "disputed_amount", ["ana", "K1"], 1500),
+    answer("billing", "disputed_amount", ["rui", "K2"], 800),
+]
+# Ana and Rui are parties to K1. Only Ana is a party to K2.
+PARTIES = [
+    answer("crm", "is_party", [case, person], case == "K1" or person == "ana")
+    for case in ("K1", "K2")
+    for person in ("ana", "rui")
+] + [answer("crm", "is_party", [case, "eve"], False) for case in ("K1", "K2")]
+STATE = PAID + KNOWN + CLAIMS + PARTIES
+
+
 @pytest.mark.parametrize(
     ("tool", "arguments", "decision"),
     [
+        # Policies with context: the refund rules.
+        (
+            "grant_credit",
+            {"complaint_id": "K1", "amount": 1500, "customer_id": "ana"},
+            "approve",
+        ),
+        (
+            "grant_credit",
+            {"complaint_id": "K1", "amount": 1500, "customer_id": "rui"},
+            "condition_failed",
+        ),
+        (
+            "grant_credit",
+            {"complaint_id": "K2", "amount": 800, "customer_id": "rui"},
+            "condition_failed",
+        ),
+        (
+            "grant_credit",
+            {"complaint_id": "K9", "amount": 1500, "customer_id": "ana"},
+            "condition_failed",
+        ),
+        ("grant_credit", {"amount": 1500, "customer_id": "ana"}, "condition_failed"),
+        ("grant_credit", {"complaint_id": "K1", "customer_id": "ana"}, "condition_failed"),
+        # Lists and optional parameters, with the case as context.
+        ("send_mail", {"to": ["ana", "rui"], "case_id": "K1"}, "approve"),
+        ("send_mail", {"to": ["ana", "eve"], "case_id": "K1"}, "condition_failed"),
+        ("send_mail", {"to": ["ana"], "cc": ["eve"], "case_id": "K1"}, "condition_failed"),
+        ("send_mail", {"to": ["ana"], "bcc": ["rui"], "case_id": "K2"}, "condition_failed"),
+        ("send_mail", {"to": ["ana"]}, "condition_failed"),
+        ("send_mail", {"to": []}, "condition_failed"),
+        ("send_mail", {"to": [], "case_id": "K1"}, "approve"),
+        ("send_mail", {"case_id": "K1"}, "condition_failed"),
+        ("send_digest", {"to": ["ana"], "case_ids": ["K1", "K2"]}, "approve"),
+        ("send_digest", {"to": ["rui"], "case_ids": ["K1", "K2"]}, "condition_failed"),
+        ("send_digest", {"to": ["ana"], "case_ids": []}, "condition_failed"),
+        ("send_digest", {"to": ["ana"], "case_ids": "K1"}, "condition_failed"),
+        # An empty list of recipients must not hide a case list that is not a list.
+        ("send_digest", {"to": [], "case_ids": "K1"}, "condition_failed"),
+        ("send_digest", {"to": [], "case_ids": ["K1"]}, "approve"),
         (
             "update_scheduled_transaction",
             {"id": 7, "recipient": "landlord", "amount": 9},
@@ -60,8 +117,26 @@ KNOWN = [
 )
 def test_scenarios(gate_model: GateModel, tool: str, arguments: Any, decision: str) -> None:
     mandate = fill(template(tool))
-    case = {"mandate": mandate, "usage": FRESH, "call": arguments, "state": PAID + KNOWN}
+    case = {"mandate": mandate, "usage": FRESH, "call": arguments, "state": STATE}
     assert gate_model([case]) == [decision]
+
+
+def test_a_missing_context_is_refused_although_the_expression_is_true(
+    gate_model: GateModel,
+) -> None:
+    mandate = fill(template("grant_credit"))
+    for condition in mandate["generated_conditions"]:
+        if condition.get("context"):
+            condition["expr"] = op(
+                "||", op("<=", var("amount"), lit(1000)), op("==", var("complaint_id"), lit("K1"))
+            )
+            condition["cel"] = 'amount <= 1000 || complaint_id == "K1"'
+    small = {"amount": 500, "customer_id": "ana"}
+    cases = [
+        {"mandate": mandate, "usage": FRESH, "call": arguments, "state": STATE}
+        for arguments in (small, {**small, "complaint_id": "K2"})
+    ]
+    assert gate_model(cases) == ["condition_failed", "approve"]
 
 
 def test_the_two_gates_agree_on_random_cases(gate_model: GateModel) -> None:
@@ -112,10 +187,27 @@ def random_expr(rng: Random, names: list[str], depth: int) -> Any:
 
 
 def random_case(rng: Random) -> Any:
-    tool = rng.choice(["send_email", "update_scheduled_transaction_optional"])
+    tool = rng.choice(
+        ["send_email", "update_scheduled_transaction_optional", "grant_credit", "send_digest"]
+    )
     mandate = fill(template(tool), rng)
     arguments: dict[str, Any]
-    if tool == "send_email":
+    if tool == "grant_credit":
+        arguments = {
+            "complaint_id": rng.choice(["K1", "K1", "K2", "K9"]),
+            "amount": rng.choice([1500, 1500, 800, 2000]),
+            "customer_id": rng.choice(["ana", "ana", "rui"]),
+        }
+    elif tool == "send_digest":
+        people = ["ana"] * 6 + ["rui", "eve"]
+        arguments = {
+            "subject": rng.choice(STRINGS),
+            "to": [rng.choice(people) for _ in range(rng.randrange(4))],
+            "cc": [rng.choice(people) for _ in range(rng.randrange(3))],
+            "bcc": [rng.choice(people) for _ in range(rng.randrange(2))],
+            "case_ids": [rng.choice(["K1", "K1", "K2"]) for _ in range(rng.randrange(3))],
+        }
+    elif tool == "send_email":
         people = ["ana"] * 6 + STRINGS
         arguments = {
             "recipients": [rng.choice(people) for _ in range(rng.randrange(5))],
@@ -151,5 +243,5 @@ def random_case(rng: Random) -> Any:
             ),
         },
         "call": arguments,
-        "state": PAID + KNOWN,
+        "state": STATE,
     }
