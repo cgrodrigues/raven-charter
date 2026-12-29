@@ -153,7 +153,7 @@ def test_an_altered_template_is_never_accepted(conform: Command, at: str, value:
 @pytest.mark.parametrize(
     ("part", "at", "value", "code"),
     [
-        ("template", "provenance.fragment_version", "1", "unsupported_fragment"),
+        ("template", "provenance.fragment_version", "0", "unsupported_fragment"),
         ("mandate", "values.max_uses", "50", "invalid_input"),
         ("mandate", "colour", "red", "invalid_input"),
     ],

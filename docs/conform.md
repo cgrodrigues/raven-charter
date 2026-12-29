@@ -64,5 +64,10 @@ them to say something about a real gate, it must refuse a call unless all of the
    small amount when there is no complaint.
 6. Every extra condition is true.
 
+A gate must know the fragment version of the template, `provenance.fragment_version`,
+and refuse a mandate whose template has a version it does not know. Version `1` added
+`context`: a gate written for version `0` would skip that check and approve calls that
+leave the context out.
+
 An error or an exception during evaluation is a refusal. The gate must also check what the
 model takes for granted: the mandate's signature, and that it is for this agent and tool.

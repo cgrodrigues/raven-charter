@@ -6,6 +6,18 @@ the same input is a breaking change.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Changed
+
+- **Breaking:** the fragment version is now `1`. A condition may have `context`, which a
+  gate must check before it evaluates the expression. A gate written for fragment `0` would
+  ignore it, so it must refuse these templates until it is updated: see `docs/conform.md`.
+- **Breaking:** generated templates record generator version 0.2.0 and fragment version
+  `1`, so their `template_hash` differs from that of 0.1.1 and mandates must be issued
+  again. For policies without `with`, the conditions, ranges and effects are the same.
+- A template with fragment version `0` is refused by `conform` with `unsupported_fragment`.
+
 ### Added
 
 - Policies with context. With `with`, a policy reads other arguments of the same call, such
@@ -19,8 +31,6 @@ the same input is a breaking change.
   the generated conditions to it: `relational_generator_covers`,
   `relational_generator_sound`, `relational_generator_complete` and
   `relational_policies_enforced`. The definition has not been reviewed outside the project.
-
-Templates of policies without `with` are unchanged.
 
 ## [0.1.1] - 2026-12-27
 
@@ -53,6 +63,7 @@ Templates of policies without `with` are unchanged.
 - Proof audit that rejects `sorry` and any non-standard axiom.
 - Continuous integration and security workflows.
 
-[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/cgrodrigues/raven-charter/releases/tag/v0.1.0
