@@ -18,17 +18,42 @@ generated again.
 | `add_preserves` | If a template's conditions and some extra conditions all hold for a call, the template's conditions hold. |
 | `generator_complete` | If a call supplies the required arguments and satisfies every applicable policy, the conditions of the template hold for it. |
 
-## Policies with context are not covered yet
+## Policies with context
 
 The theorems above are about policies without `with`. For those, the generator gives the
 template it always gave: this is the theorem `generateWith_plain`.
 
-The generator also accepts [policies with context](fragment.md#policies-with-context), and
-the gate model knows their conditions, but no theorem says that those conditions enforce
-those policies. What it would mean for such a policy to hold is defined in
+[Policies with context](fragment.md#policies-with-context) have theorems of their own, in
+`formal/MandatePap/RelationalTheorems.lean`. They are about `generateWith`, which takes
+policies of both kinds.
+
+| Theorem | Statement |
+|---|---|
+| `relational_policies_enforced` | If a template was generated from some well-formed policies, a mandate conforms to it, and the gate model approves a call under the mandate, every policy holds for that call, and every policy that the tool activates has a choice of parameters. |
+| `relational_generator_covers` | If generation succeeds, every well-formed policy that the tool activates has a choice of parameters. Without this, a policy that fits no parameter would hold of every call. |
+| `relational_generator_sound` | If the conditions of a generated template hold for a call, every policy holds for it. |
+| `relational_generator_complete` | If a call supplies the required arguments, gives no empty list to a context parameter that is not a list, and satisfies every policy, the conditions of the template hold for it. |
+
+What it means for such a policy to hold is the definition `RelationalPolicy.holds`, in
 `formal/MandatePap/Relational.lean`, with examples in `formal/Examples/Refund.lean` and
-`formal/Examples/Mail.lean`. That definition is under review, and the proofs follow it.
-Until then, these policies are tested and not proved.
+`formal/Examples/Mail.lean`. The theorems are only as good as that definition, and nobody
+outside the project has reviewed it yet.
+
+- **Well-formed** means that the variables of a policy have different names and different
+  labels. A policy read from JSON always is, because the decoder refuses any other.
+- `relational_generator_sound` makes no assumption about the call. In particular, the
+  arguments may have the wrong types.
+- `relational_generator_complete` needs one assumption more than `generator_complete`. The
+  gate takes an empty list in the context for a missing argument, without looking at the
+  type of the parameter. So a call that gives `[]` to a context parameter that is not a
+  list is refused, even if a connector accepts `[]`. Such a call does not fit the
+  signature. The assumption is about the parameters that a policy can read as context,
+  and no others.
+- Completeness is not needed for safety. It shows that the template refuses no call that
+  the policies allow and that meets these assumptions. Policies that contradict each
+  other still refuse every call, as they should.
+- The gate model evaluates `context` as [the gate must](conform.md#what-the-gate-must-do).
+  A gate that ignores `context` is outside these theorems.
 
 ## What "a policy holds" means
 

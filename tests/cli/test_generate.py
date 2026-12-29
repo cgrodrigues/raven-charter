@@ -270,9 +270,9 @@ def test_lists_are_lifted_and_an_optional_parameter_is_marked(generate: Command)
     assert [
         (c["param"], c.get("optional", False), c["cel"]) for c in body["generated_conditions"]
     ] == [
-        ("to", False, "to.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
-        ("cc", True, "cc.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
-        ("bcc", True, "bcc.all(r, case_ids.all(r_1, crm.is_party(r_1, r)))"),
+        ("to", False, "case_ids.all(r, to.all(r_1, crm.is_party(r, r_1)))"),
+        ("cc", True, "case_ids.all(r, cc.all(r_1, crm.is_party(r, r_1)))"),
+        ("bcc", True, "case_ids.all(r, bcc.all(r_1, crm.is_party(r, r_1)))"),
     ]
     assert sorted(body["ranges"]["max_items"]) == ["bcc", "case_ids", "cc", "to"]
 

@@ -85,6 +85,9 @@ STATE = PAID + KNOWN + CLAIMS + PARTIES
         ("send_digest", {"to": ["rui"], "case_ids": ["K1", "K2"]}, "condition_failed"),
         ("send_digest", {"to": ["ana"], "case_ids": []}, "condition_failed"),
         ("send_digest", {"to": ["ana"], "case_ids": "K1"}, "condition_failed"),
+        # An empty list of recipients must not hide a case list that is not a list.
+        ("send_digest", {"to": [], "case_ids": "K1"}, "condition_failed"),
+        ("send_digest", {"to": [], "case_ids": ["K1"]}, "approve"),
         (
             "update_scheduled_transaction",
             {"id": 7, "recipient": "landlord", "amount": 9},

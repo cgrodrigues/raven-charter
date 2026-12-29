@@ -2,9 +2,9 @@
 import MandatePap.Theorems
 
 /-!
-What it means for a policy over several arguments to hold. This is a
-specification for review. The generator accepts these policies, in
-`generateWith`, but no theorem relates its conditions to this definition yet.
+What it means for a policy over several arguments to hold. This is the
+specification. The generator accepts these policies, in `generateWith`, and
+`RelationalTheorems` relates its conditions to this definition.
 
 A policy is activated by the label it applies to, and may need the values of
 other parameters as context:
