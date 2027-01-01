@@ -8,6 +8,19 @@ template, by direct comparison.
 mandate-pap conform < input.json      # {"mandate": {}, "template": {}}
 ```
 
+| Field | Content |
+|---|---|
+| `mandate`, `template` | Required |
+| `signature` | The [signature](fragment.md#input) that the template was generated from. Needed when an extra expression reads a parameter |
+| `connectors` | The types of the connector functions. Needed when an extra expression calls one |
+
+```json
+{"connectors": {"bank": {"count_sent_to": {"params": ["string"], "returns": "int"}}}}
+```
+
+The types are those of a signature, such as `int` or `list<string>`. Leave out a function
+that takes or returns anything else: an extra expression cannot use it.
+
 ## Mandate
 
 | Field | Content |
@@ -42,6 +55,17 @@ Expressions are syntax trees of [the supported fragment](fragment.md). In the
 | `value_out_of_range`, `value_missing`, `value_unexpected` | A value is outside its range, absent, or for something that the template does not limit |
 | `effects_changed` | The effects differ from the template's |
 | `extra_expression_unsupported` | An extra expression is outside the fragment |
+| `extra_type_mismatch` | An extra expression is mistyped: it compares values of different types, orders lists, has a list literal with elements of different types, gives `&&`, `\|\|` or `!` something that is not a bool, calls a function with the wrong arguments, or is a condition that is not a bool |
+| `connector_used_as_value` | An extra expression uses the name of a connector as a value |
+| `extra_name_unknown` | An extra expression uses a name that is not a parameter, nor bound before it |
+| `extra_type_unknown` | An extra expression uses a parameter without the `signature`, or a function that `connectors` does not declare |
+| `signature_mismatch` | The template was not generated from this `signature` |
+
+The types of the extra expressions are checked whatever the values of a call would be, and so
+also in the part of an `||` that evaluation would not reach. The theorems do not need this
+check: an extra expression that fails can only refuse. It is there because CEL gives a value
+to some mistyped expressions that are errors in the gate model, such as `false != 2`. In a
+gate that evaluates CEL, such a condition would then approve calls that the model refuses.
 
 An accepted template is one that is consistent, not necessarily one that came from the
 generator: anybody can build a template and hash it. Because generation is deterministic,
@@ -63,6 +87,8 @@ them to say something about a real gate, it must refuse a call unless all of the
    not catch a missing argument: `amount <= 1000 || complaint_id == "K1"` is true for a
    small amount when there is no complaint.
 6. Every extra condition is true.
+7. No extra binding or condition is mistyped, by the rules of `extra_type_mismatch`. The model
+   has an error where values of different types meet, and CEL may not.
 
 A gate must know the fragment version of the template, `provenance.fragment_version`,
 and refuse a mandate whose template has a version it does not know. Version `1` added

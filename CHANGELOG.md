@@ -6,6 +6,24 @@ the same input is a breaking change.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `conform` checks the types of the extra bindings and conditions of a mandate.
+  It takes them from two new fields of the input, `signature` and `connectors`, and refuses
+  an extra expression whose types it does not know. A mandate without extra expressions needs
+  neither field. Templates do not change, and nor do the gate model and the theorems.
+
+### Added
+
+- Violations `extra_type_mismatch`, `connector_used_as_value`, `extra_name_unknown`,
+  `extra_type_unknown` and `signature_mismatch`.
+
+### Fixed
+
+- A mandate could have a mistyped extra condition, such as `false != 2`, or use the name of a
+  connector as a value. The gate model always refuses those, but a gate that evaluates CEL may
+  give them a value and approve. The generated conditions were never affected.
+
 ## [0.2.0] - 2026-12-29
 
 ### Changed

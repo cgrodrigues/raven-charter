@@ -8,7 +8,7 @@ turns CEL text into syntax trees, and passes the rest through. It keeps no state
 | Endpoint | Body | Answer |
 |---|---|---|
 | `POST /v1/templates:generate` | [`policies`, `signature`, `maximums`](fragment.md#input) | The template, exactly as the executable prints it |
-| `POST /v1/mandates:conform` | [`mandate`, `template`](conform.md) | The verdict. Always status 200, so read `verdict` |
+| `POST /v1/mandates:conform` | [`mandate`, `template`, and the types of what the mandate adds](conform.md) | The verdict. Always status 200, so read `verdict` |
 | `GET /v1/info` | | Versions and build |
 | `GET /healthz` | | `{"status": "ok"}`, without authentication |
 

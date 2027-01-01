@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: Apache-2.0
+import MandatePap.Extras
 import MandatePap.Generate
 import MandatePap.Mandate
 
@@ -103,16 +104,34 @@ def checkMethodCalls (m : Mandate) (t : Template) : List Violation :=
   m.extraBindings.flatMap (check "mandate.extra_bindings" ·.2)
   ++ m.extraConditions.flatMap (check "mandate.extra_conditions")
 
+/-- The types of what the mandate adds, against the signature that the template
+came from and the connectors that the host declares. -/
+def checkExtras (m : Mandate) (t : Template) (signature : Option Signature)
+    (connectors : Connectors) : List Violation :=
+  let same := signature.all fun s => Canonical.digest s.toJson == t.signatureHash
+  if same then checkExtraTypes m t signature connectors
+  else [{ code := "signature_mismatch", path := "signature"
+          message := "the template was not generated from this signature" }]
+
 /-- The `conform` command: the violations, from its JSON input. -/
 def conformJson (input : Json) : Result (List Violation) := do
-  let fs ← Decode.fields "" ["mandate", "template"] input
+  let fs ← Decode.fields "" ["mandate", "template", "signature", "connectors"] input
   let templateJson ← Decode.required "" "template" fs
   let t ← Template.decode "template" templateJson
   let (m, found) ← Mandate.decode "mandate" (← Decode.required "" "mandate" fs)
+  let signature ← (fs.lookup "signature").mapM (Signature.decode "signature")
+  let connectors ← match fs.lookup "connectors" with
+    | none => pure []
+    | some j => Connectors.decode "connectors" j
   let intact := Canonical.render t.toJson == Canonical.render templateJson
+  let unsupported := found ++ checkMethodCalls m t
+  -- An expression that could not be read is missing from the mandate, and
+  -- the names that it defines with it.
+  let readable := unsupported.all (·.code != "extra_expression_unsupported")
   return require intact "template_altered"
       "the template does not match its own hash, or its fields contradict each other" "template"
-    ++ found ++ checkMethodCalls m t ++ conform m t
+    ++ unsupported ++ (if readable then checkExtras m t signature connectors else [])
+    ++ conform m t
 
 def verdictJson (violations : List Violation) : Json :=
   if violations.isEmpty then Json.mkObj [("verdict", "conformant")]

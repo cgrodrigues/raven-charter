@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 from conftest import BIN
-from samples import GOLDEN, TOOLS, fill, template
+from samples import GOLDEN, TOOLS, fill, signature, template
 
 from mandate_pap.app import MAX_BODY
 
@@ -124,12 +124,17 @@ def test_what_a_mandate_adds_is_cel_text(service: Service) -> None:
     mandate = fill(t)
     mandate["extra_bindings"] = [{"name": "paid", "expr": "bank.count_sent_to(recipient)"}]
     mandate["extra_conditions"] = ["paid > 2", "amount != 7"]
-    assert service.post(CONFORM, {"mandate": mandate, "template": t}) == (
-        200,
-        {"verdict": "conformant"},
-    )
+    types = {
+        "signature": signature("update_scheduled_transaction"),
+        "connectors": {"bank": {"count_sent_to": {"params": ["string"], "returns": "int"}}},
+    }
+    sent = {"mandate": mandate, "template": t, **types}
+    assert service.post(CONFORM, sent) == (200, {"verdict": "conformant"})
+    mandate["extra_conditions"] = ["paid > 2 && amount"]
+    status, verdict = service.post(CONFORM, sent)
+    assert [v["code"] for v in verdict["violations"]] == ["extra_type_mismatch"]
     mandate["extra_conditions"] = ["amount + 1 < 7", "recipient.startsWith('a')", "id > 0"]
-    status, verdict = service.post(CONFORM, {"mandate": mandate, "template": t})
+    status, verdict = service.post(CONFORM, sent)
     assert (status, verdict["verdict"]) == (200, "non_conformant")
     assert [(v["code"], v["path"]) for v in verdict["violations"]] == [
         ("extra_expression_unsupported", "mandate.extra_conditions[0].args[0]"),
