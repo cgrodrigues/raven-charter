@@ -5,6 +5,7 @@ import MandatePap.Conform
 import MandatePap.Decode
 import MandatePap.Eval
 import MandatePap.Expr
+import MandatePap.Extras
 import MandatePap.Gate
 import MandatePap.Generate
 import MandatePap.Mandate

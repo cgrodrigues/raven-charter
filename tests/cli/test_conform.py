@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The `conform` command: faithful mandates pass, and each departure is named."""
 
+import copy
 import json
 from collections.abc import Callable
 from random import Random
@@ -8,14 +9,25 @@ from typing import Any
 
 import pytest
 from conftest import Command
-from samples import TOOLS, call, fill, forall, lit, op, template, var
+from samples import TOOLS, call, fill, forall, lit, op, signature, template, var
 
 BANK = "update_scheduled_transaction"
+MAIL = "send_email"
+CONNECTORS = {
+    "bank": {
+        "owner_of": {"params": ["int"], "returns": "string"},
+        "is_trusted": {"params": ["string"], "returns": "bool"},
+        "limits": {"params": [], "returns": "list<int>"},
+    },
+    "crm": {"cases": {"params": ["string", "int"], "returns": "list<string>"}},
+}
 
 
-def verdict(conform: Command, mandate: Any, template: Any) -> list[str]:
+def verdict(
+    conform: Command, mandate: Any, template: Any, types: dict[str, Any] | None = None
+) -> list[str]:
     """The codes of the violations, empty for a conformant mandate."""
-    code, out = conform({"mandate": mandate, "template": template})
+    code, out = conform({"mandate": mandate, "template": template, **(types or {})})
     body = json.loads(out)
     if code == 0:
         assert body == {"verdict": "conformant"}
@@ -46,7 +58,19 @@ def test_a_narrower_mandate_conforms(conform: Command) -> None:
         op(">", var("amount"), lit(0)),
     ]
     mandate["ceilings"] = {"amount": 5}
-    assert verdict(conform, mandate, source) == []
+    assert verdict(conform, mandate, source, types_for(BANK)) == []
+
+
+def types_for(tool: str) -> dict[str, Any]:
+    return {"signature": signature(tool), "connectors": CONNECTORS}
+
+
+def with_extras(tool: str, conditions: list[Any], **bindings: Any) -> tuple[Any, Any]:
+    source = template(tool)
+    mandate = fill(source)
+    mandate["extra_bindings"] = [{"name": n, "expr": e} for n, e in bindings.items()]
+    mandate["extra_conditions"] = conditions
+    return mandate, source
 
 
 def changed(at: str, value: Any) -> Callable[[Any], None]:
@@ -116,7 +140,122 @@ def test_violations(conform: Command, tool: str, change: Callable[[Any], None], 
     source = template(tool)
     mandate = fill(source)
     change(mandate)
-    assert set(verdict(conform, mandate, source)) == {code}
+    assert set(verdict(conform, mandate, source, types_for(tool))) == {code}
+
+
+def strings(*values: bool | int | str) -> Any:
+    return {"list": [lit(v) for v in values]}
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        # Lists with elements of different types.
+        op("!=", strings(False), strings("")),
+        op("==", var("recipients"), strings(1)),
+        op("==", strings("a", 1), strings("a", 1)),
+        # Equality of scalars of different types.
+        op("!=", lit(False), lit(2)),
+        op("==", var("subject"), lit(True)),
+        op("==", var("subject"), var("recipients")),
+        # Order between different types, and of lists, which have none.
+        op("<=", lit(False), lit(9)),
+        op("<", var("recipients"), var("recipients")),
+        # An operand that is not a bool.
+        op("&&", var("subject"), lit(True)),
+        op("||", lit(False), lit(3)),
+        op("!", lit(1)),
+        # Also where evaluation would not look.
+        op("||", lit(True), op("==", lit(1), lit("a"))),
+        forall("e", var("recipients"), op("==", var("e"), lit(1))),
+        forall("e", var("subject"), lit(True)),
+        forall("e", var("recipients"), var("e")),
+        # What a connector takes and returns.
+        call("bank", "is_trusted", lit(1)),
+        call("bank", "is_trusted"),
+        op("==", call("bank", "owner_of", lit(1)), lit(1)),
+        op("==", call("bank", "limits"), var("recipients")),
+        # Not a condition.
+        var("subject"),
+    ],
+)
+def test_a_mistyped_extra_condition_does_not_conform(conform: Command, extra: Any) -> None:
+    mandate, source = with_extras(MAIL, [extra])
+    assert verdict(conform, mandate, source, types_for(MAIL)) == ["extra_type_mismatch"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        op("==", var("recipients"), strings()),
+        op("==", strings(), strings()),
+        op("!=", strings(1), strings(1, 2)),
+        op("<", lit(False), lit(True)),
+        op("==", call("crm", "cases", var("subject"), lit(1)), var("cc")),
+        forall("n", call("bank", "limits"), op(">", var("n"), lit(0))),
+    ],
+)
+def test_a_well_typed_extra_condition_conforms(conform: Command, extra: Any) -> None:
+    mandate, source = with_extras(MAIL, [extra])
+    assert verdict(conform, mandate, source, types_for(MAIL)) == []
+
+
+def test_a_binding_has_the_type_of_its_expression(conform: Command) -> None:
+    owner = call("bank", "owner_of", lit(1))
+    good, source = with_extras(MAIL, [op("==", var("b"), var("subject"))], a=owner, b=var("a"))
+    assert verdict(conform, good, source, types_for(MAIL)) == []
+    bad, _ = with_extras(MAIL, [op("==", var("b"), lit(1))], a=owner, b=var("a"))
+    assert verdict(conform, bad, source, types_for(MAIL)) == ["extra_type_mismatch"]
+
+
+@pytest.mark.parametrize("symbol", ["==", "<"])
+def test_a_mistyped_binding_is_reported_once(conform: Command, symbol: str) -> None:
+    mandate, source = with_extras(
+        MAIL, [op(symbol, var("b"), lit(1))], b=op("&&", var("subject"), lit(True))
+    )
+    _, out = conform({"mandate": mandate, "template": source, **types_for(MAIL)})
+    [found] = json.loads(out)["violations"]
+    assert found["code"] == "extra_type_mismatch"
+    assert found["path"] == "mandate.extra_bindings[0].expr"
+
+
+@pytest.mark.parametrize("name", ["bank", "crm", "directory"])
+def test_a_connector_is_not_a_value(conform: Command, name: str) -> None:
+    """Declared by the host, or called by the template or by an extra."""
+    mandate, source = with_extras(MAIL, [op("==", var(name), var(name))])
+    assert verdict(conform, mandate, source, types_for(MAIL)) == ["connector_used_as_value"]
+
+
+def test_a_name_without_a_value_does_not_conform(conform: Command) -> None:
+    mandate, source = with_extras(
+        MAIL, [op("==", var("nothing"), lit(1))], a=var("later"), later=lit(1)
+    )
+    assert verdict(conform, mandate, source, types_for(MAIL)) == ["extra_name_unknown"] * 2
+
+
+@pytest.mark.parametrize(
+    ("extra", "missing"),
+    [
+        (op("==", var("subject"), lit("a")), "signature"),
+        (call("bank", "is_trusted", lit("a")), "connectors"),
+        (call("bank", "other"), None),
+        (call("other", "is_trusted"), None),
+    ],
+)
+def test_an_extra_of_unknown_type_does_not_conform(
+    conform: Command, extra: Any, missing: str | None
+) -> None:
+    mandate, source = with_extras(MAIL, [extra])
+    types = {k: v for k, v in types_for(MAIL).items() if k != missing}
+    assert verdict(conform, mandate, source, types) == ["extra_type_unknown"]
+
+
+def test_the_signature_must_be_that_of_the_template(conform: Command) -> None:
+    mandate, source = with_extras(MAIL, [op("==", var("subject"), lit(1))])
+    other = signature(MAIL)
+    next(p for p in other["params"] if p["name"] == "subject")["type"] = "int"
+    types = {"signature": other, "connectors": CONNECTORS}
+    assert verdict(conform, mandate, source, types) == ["signature_mismatch"]
 
 
 def test_every_violation_is_reported(conform: Command) -> None:
@@ -156,11 +295,14 @@ def test_an_altered_template_is_never_accepted(conform: Command, at: str, value:
         ("template", "provenance.fragment_version", "0", "unsupported_fragment"),
         ("mandate", "values.max_uses", "50", "invalid_input"),
         ("mandate", "colour", "red", "invalid_input"),
+        ("connectors", "bank.limits.returns", "double", "unsupported_param_type"),
+        ("connectors", "bank.limits.colour", "red", "invalid_input"),
+        ("signature", "params.0.type", "strin", "unknown_param_type"),
     ],
 )
 def test_errors(conform: Command, part: str, at: str, value: Any, code: str) -> None:
     source = template(BANK)
-    payload = {"template": source, "mandate": fill(source)}
+    payload = copy.deepcopy({"template": source, "mandate": fill(source), **types_for(BANK)})
     changed(at, value)(payload[part])
     status, out = conform(payload)
     assert status == 1

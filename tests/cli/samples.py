@@ -15,6 +15,10 @@ def template(name: str) -> Any:
     return json.loads((GOLDEN / f"{name}.expected.json").read_text())
 
 
+def signature(name: str) -> Any:
+    return json.loads((GOLDEN / f"{name}.input.json").read_text())["signature"]
+
+
 def fill(template: Any, rng: Random | None = None) -> Any:
     """A mandate with every value inside its range: the maximum, or a random one."""
 

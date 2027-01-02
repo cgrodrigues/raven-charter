@@ -8,7 +8,7 @@ turns CEL text into syntax trees, and passes the rest through. It keeps no state
 | Endpoint | Body | Answer |
 |---|---|---|
 | `POST /v1/templates:generate` | [`policies`, `signature`, `maximums`](fragment.md#input) | The template, exactly as the executable prints it |
-| `POST /v1/mandates:conform` | [`mandate`, `template`](conform.md) | The verdict. Always status 200, so read `verdict` |
+| `POST /v1/mandates:conform` | [`mandate`, `template`, and optionally `signature` and `connectors`](conform.md) | The verdict. Always status 200, so read `verdict` |
 | `GET /v1/info` | | Versions and build |
 | `GET /healthz` | | `{"status": "ok"}`, without authentication |
 
@@ -18,6 +18,23 @@ hold CEL text, and not syntax trees.
 - `policies[].require`
 - `mandate.extra_conditions[]`
 - `mandate.extra_bindings[].expr`
+
+`signature` and `connectors` give `mandates:conform` the types of what a mandate adds, and are
+the same as for the executable. A mandate with extra expressions needs them:
+
+```json
+{
+  "mandate": {"extra_conditions": ["bank.count_sent_to(recipient) >= 3"], "...": "..."},
+  "template": {"...": "..."},
+  "signature": {"tool": "...", "params": ["..."]},
+  "connectors": {"bank": {"count_sent_to": {"params": ["string"], "returns": "int"}}}
+}
+```
+
+Without them, or with a mistyped expression, the status is 200 and the verdict is
+`non_conformant`, with [these violations](conform.md#verdict): `extra_type_mismatch`,
+`connector_used_as_value`, `extra_name_unknown`, `extra_type_unknown` or `signature_mismatch`.
+Status 400 is for a `signature` or `connectors` that cannot be read.
 
 An expression has at most 8192 characters. The service refuses a string literal with a line
 break inside it, or with the escapes `\?`, `` \` `` or `\X`, because `cel-python` misreads them.

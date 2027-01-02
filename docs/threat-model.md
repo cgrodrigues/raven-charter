@@ -9,6 +9,18 @@ does not enforce anything when a tool is called: the gate of the host system doe
 - Adding extra conditions to a mandate preserves the guarantee.
 - A mandate accepted by the conformance check inherits the guarantee of its template.
 
+## Tested, not proved
+
+- `conform` refuses a mandate whose extra expressions are mistyped. No theorem is about this
+  check, and none says that an expression it accepts cannot make a type error when it is
+  evaluated. The tests in `tests/cli/test_conform.py` cover its rules, one by one.
+- The theorems above hold without it. In the gate model, a mistyped expression that is reached
+  is an error, and an error refuses the call. The check matters for a gate that evaluates CEL:
+  `cel-python` gives a value to some of these expressions, such as `false != 2`, and would
+  approve calls that the model refuses.
+- So a host must not rely on `conform` alone. Its gate checks the types again, at every call:
+  see [what the gate must do](conform.md#what-the-gate-must-do).
+
 ## Assumed, not proved
 
 - Parameter labels are complete and correct. A misspelt label matches no policy, so
@@ -21,9 +33,10 @@ does not enforce anything when a tool is called: the gate of the host system doe
 - The template came from the generator, with the policies in force. The host can confirm it
   by generating the template again.
 - Connectors return the true state of the systems of record.
+- The facts that connectors return still hold when the use is counted. The gate reads them
+  before, and not again.
 - Connectors return values of their declared types, and the host checks this.
-  `cel-python` accepts some mistyped expressions that the Lean model treats as
-  errors, such as `x > 0 || 3`.
+- The types of the connectors that the host sends to `conform` are the ones that its gate uses.
 - The HTTP service passes everything but CEL text through unchanged, and turns that text into
   the right syntax tree. The tests compare it with the official CEL suite, and check that it
   reads what the generator prints as the same tree.
