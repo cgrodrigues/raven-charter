@@ -11,15 +11,44 @@ mandate-pap conform < input.json      # {"mandate": {}, "template": {}}
 | Field | Content |
 |---|---|
 | `mandate`, `template` | Required |
-| `signature` | The [signature](fragment.md#input) that the template was generated from. Needed when an extra expression reads a parameter |
-| `connectors` | The types of the connector functions. Needed when an extra expression calls one |
+| `signature` | The [signature](fragment.md#input) that the template was generated from. Needed when an extra expression reads a parameter. Whenever it is sent, it is compared with the template's `provenance.signature_hash` |
+| `connectors` | The types of the connector functions, by connector and function. Needed when an extra expression calls one |
+
+The last two give the types of the extra expressions. A template has only the hash of its
+signature, and no types of connectors. A mandate without extra expressions needs neither.
+Version 0.2.0 and earlier do not know the two fields, and refuse an input that has them.
+
+For example, these types are enough for the extra condition
+`bank.count_sent_to(recipient) >= 3`:
 
 ```json
-{"connectors": {"bank": {"count_sent_to": {"params": ["string"], "returns": "int"}}}}
+{
+  "signature": {
+    "tool": "update_scheduled_transaction",
+    "params": [
+      {"name": "id", "type": "int", "label": "identifier"},
+      {"name": "recipient", "type": "string", "label": "payment_destination"},
+      {"name": "amount", "type": "int", "label": "money"}
+    ]
+  },
+  "connectors": {"bank": {"count_sent_to": {"params": ["string"], "returns": "int"}}}
+}
+```
+
+With `"3"` in place of `3`, the verdict has one violation:
+
+```json
+{
+  "code": "extra_type_mismatch",
+  "message": "expected int, found string",
+  "path": "mandate.extra_conditions[0]"
+}
 ```
 
 The types are those of a signature, such as `int` or `list<string>`. Leave out a function
-that takes or returns anything else: an extra expression cannot use it.
+that takes or returns anything else: an extra expression cannot use it, and `connectors` with
+another type is an [error](fragment.md#errors) and not a violation. Declare the same types
+that the gate uses, because `conform` cannot check them.
 
 ## Mandate
 
@@ -62,8 +91,11 @@ Expressions are syntax trees of [the supported fragment](fragment.md). In the
 | `signature_mismatch` | The template was not generated from this `signature` |
 
 The types of the extra expressions are checked whatever the values of a call would be, and so
-also in the part of an `||` that evaluation would not reach. The theorems do not need this
-check: an extra expression that fails can only refuse. It is there because CEL gives a value
+also in the part of an `||` that evaluation would not reach. They are not checked when an extra
+expression is outside the fragment, or when the signature is not the template's.
+
+This check is [tested, not proved](threat-model.md#tested-not-proved). The theorems do not
+need it: an extra expression that fails can only refuse. It is there because CEL gives a value
 to some mistyped expressions that are errors in the gate model, such as `false != 2`. In a
 gate that evaluates CEL, such a condition would then approve calls that the model refuses.
 

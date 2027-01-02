@@ -11,7 +11,10 @@ the same input is a breaking change.
 - **Breaking:** `conform` checks the types of the extra bindings and conditions of a mandate.
   It takes them from two new fields of the input, `signature` and `connectors`, and refuses
   an extra expression whose types it does not know. A mandate without extra expressions needs
-  neither field. Templates do not change, and nor do the gate model and the theorems.
+  neither field. Templates do not change, and nor do the gate model and the theorems. The
+  check is tested, not proved: see `docs/threat-model.md`.
+- A gate must also refuse a call when an extra expression of its mandate is mistyped: see
+  `docs/conform.md`.
 
 ### Added
 
