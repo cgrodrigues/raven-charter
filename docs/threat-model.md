@@ -21,6 +21,8 @@ does not enforce anything when a tool is called: the gate of the host system doe
 - The template came from the generator, with the policies in force. The host can confirm it
   by generating the template again.
 - Connectors return the true state of the systems of record.
+- The facts that connectors return still hold when the use is counted. The gate reads them
+  before, and not again.
 - Connectors return values of their declared types, and the host checks this.
   `cel-python` accepts some mistyped expressions that the Lean model treats as
   errors, such as `x > 0 || 3`.

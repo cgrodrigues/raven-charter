@@ -76,7 +76,9 @@ a host confirms the origin by generating the template again and comparing `templ
 The theorems are about a model of the host's gate, in `formal/MandatePap/Gate.lean`. For
 them to say something about a real gate, it must refuse a call unless all of these hold:
 
-1. The mandate is valid now, and has been used fewer than `max_uses` times.
+1. The mandate is valid now, and has been used fewer than `max_uses` times. Both must hold
+   at the moment the use is counted, in one atomic step with the count: a mandate revoked or
+   ended during the check is refused.
 2. Every list argument with a `max_items` is no longer than that.
 3. Every argument with a ceiling is an integer no higher than it, or is missing.
 4. Every extra binding has a value. They are evaluated in order.
