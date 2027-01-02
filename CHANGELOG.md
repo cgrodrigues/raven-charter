@@ -6,13 +6,18 @@ the same input is a breaking change.
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Changed
 
 - **Breaking:** `conform` checks the types of the extra bindings and conditions of a mandate.
   It takes them from two new fields of the input, `signature` and `connectors`, and refuses
   an extra expression whose types it does not know. A mandate without extra expressions needs
-  neither field. Templates do not change, and nor do the gate model and the theorems. The
-  check is tested, not proved: see `docs/threat-model.md`.
+  neither field. The conditions of a template do not change, and nor do the gate model and
+  the theorems. The check is tested, not proved: see `docs/threat-model.md`.
+- **Breaking:** generated templates record generator version 0.3.0, so their `template_hash`
+  differs from that of 0.2.0 and mandates must be issued again. The fragment version is
+  still `1`, and the conditions, ranges and effects are the same.
 - A gate must also refuse a call when an extra expression of its mandate is mistyped: see
   `docs/conform.md`.
 
@@ -84,7 +89,8 @@ the same input is a breaking change.
 - Proof audit that rejects `sorry` and any non-standard axiom.
 - Continuous integration and security workflows.
 
-[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cgrodrigues/raven-charter/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cgrodrigues/raven-charter/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/cgrodrigues/raven-charter/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/cgrodrigues/raven-charter/releases/tag/v0.1.0
